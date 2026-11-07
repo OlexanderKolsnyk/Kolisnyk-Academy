@@ -33,6 +33,7 @@
   const voiceConfirmWrap = $("#voice-confirm-wrap");
   const voiceStatus = $("#voice-status");
   const voiceTimer = $("#voice-timer");
+  const MAX_VOICE_SECONDS = 10 * 60;
   let recorder = null;
   let stream = null;
   let chunks = [];
@@ -58,9 +59,9 @@
   }
 
   function updateTimer() {
-    const seconds = Math.min(60, Math.floor((Date.now() - startedAt) / 1000));
-    voiceTimer.textContent = `00:${String(seconds).padStart(2, "0")}`;
-    if (seconds >= 60 && recorder?.state === "recording") recorder.stop();
+    const seconds = Math.min(MAX_VOICE_SECONDS, Math.floor((Date.now() - startedAt) / 1000));
+    voiceTimer.textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    if (seconds >= MAX_VOICE_SECONDS && recorder?.state === "recording") recorder.stop();
   }
 
   async function blobToBase64(blob) {
@@ -88,7 +89,7 @@
         voiceStatus.textContent = "Запис готовий — прослухайте й підтвердьте"; voiceRecord.textContent = "Перезаписати"; voicePanel.classList.remove("recording");
       });
       recorder.start(); startedAt = Date.now(); timerId = setInterval(updateTimer, 250); updateTimer();
-      voicePanel.classList.add("recording"); voiceStatus.textContent = "Записуємо… максимум 60 секунд"; voiceRecord.textContent = "Зупинити";
+      voicePanel.classList.add("recording"); voiceStatus.textContent = "Записуємо… максимум 10 хвилин"; voiceRecord.textContent = "Зупинити";
     } catch (_) { $("#form-error").textContent = "Не вдалося отримати доступ до мікрофона. Дозвольте доступ або надішліть заявку без голосового."; }
   });
   voiceDelete.addEventListener("click", resetVoice);
