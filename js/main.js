@@ -1,9 +1,7 @@
 (() => {
   "use strict";
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  if (location.hash) history.replaceState(null, "", `${location.pathname}${location.search}`);
-  window.scrollTo(0, 0);
-  window.addEventListener("pageshow", () => requestAnimationFrame(() => window.scrollTo(0, 0)));
+  if (!location.hash) window.scrollTo(0, 0);
 
   const data = window.SITE_DATA;
   const teachers = [...data.teachers].reverse();

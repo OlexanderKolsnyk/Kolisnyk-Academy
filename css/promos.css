@@ -1,0 +1,71 @@
+
+/* Compact introduction and promotions use the academy's existing design tokens. */
+.hero { min-height:0; padding-block:32px; }
+.hero-grid { grid-template-columns:minmax(0,1fr) 200px; gap:36px; }
+.hero h1 { max-width:760px; font-size:clamp(2rem,3.6vw,3rem); margin-bottom:12px; }
+.hero h1 em { display:inline; }
+.hero-lead { font-size:1rem; margin-bottom:18px; }
+.hero-actions { margin-bottom:0; }
+.hero .trust-list,.hero-photo-lesson,.hero-note,.hero .orbit { display:none; }
+.hero-visual { min-height:220px; }
+.hero-photo-main { inset:0 8% 0; border-width:4px; }
+.hero-photo-main::before,.hero-photo-main::after { display:none; }
+.promo-section { padding-block:14px; }
+.promo-card { display:grid; grid-template-columns:260px minmax(0,1fr); column-gap:36px; border:1px solid var(--line); border-radius:var(--radius-lg); padding:24px; background:rgba(255,255,255,.88); box-shadow:var(--shadow-sm); }
+.course-card { background:linear-gradient(120deg,var(--paper-2),var(--pink)); }
+.promo-media { margin:0; min-width:0; align-self:center; }
+.promo-media img { width:100%; height:240px; border-radius:var(--radius-md); object-fit:contain; background:var(--paper-2); }
+.course-media img { object-fit:cover; object-position:50% 30%; }
+.promo-media figcaption { text-align:center; margin-top:8px; color:var(--ink-soft); font-size:.875rem; }
+.promo-copy { min-width:0; align-self:center; }
+.promo-copy .eyebrow { margin-bottom:10px; font-size:.875rem; letter-spacing:.05em; }
+.promo-copy h2 { font-size:clamp(1.8rem,3vw,2.6rem); margin-bottom:14px; }
+.promo-copy h2 em { display:inline; }
+.promo-copy > p { margin-bottom:16px; color:var(--ink-soft); font-size:1rem; }
+.promo-facts { display:flex; flex-wrap:wrap; gap:8px 20px; padding:0; margin:0 0 18px; list-style:none; font-size:1rem; }
+.promo-facts strong { color:var(--peach-dark); }
+.promo-actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+.promo-price { font-size:1rem; }
+.promo-copy .promo-note,.promo-note { font-size:.875rem; color:var(--ink-soft); margin:12px 0 0; }
+.promo-details { grid-column:1/-1; margin-top:18px; border-top:1px solid var(--line); }
+.promo-details summary { min-height:48px; padding-top:12px; font-weight:800; cursor:pointer; color:var(--peach-dark); }
+.promo-detail-body { padding-top:16px; font-size:1rem; color:var(--ink-soft); }
+.promo-detail-body h3 { color:var(--ink); font-size:1.125rem; }
+.book-gallery { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.book-gallery a { display:block; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:var(--paper); }
+.book-gallery img { width:100%; height:190px; object-fit:contain; }
+.course-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+.course-payments { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.course-payments > div { background:var(--paper); padding:18px; border:1px solid var(--line); border-radius:var(--radius-sm); }
+.course-payments > div:last-child { border-color:var(--peach-dark); }
+.course-payments span { display:block; font-size:.875rem; margin-bottom:8px; }
+.course-payments strong { display:block; color:var(--ink); font-size:1.25rem; }
+.course-payments p { margin:8px 0 0; font-size:.875rem; }
+.quick-links { padding-top:48px; }
+@media(min-width:1025px) { .desktop-nav { gap:14px; } .desktop-nav a { font-size:.8rem; } .header-inner { gap:16px; } }
+@media(max-width:1100px) { .desktop-nav { display:none; } .menu-button { display:block; } }
+@media(max-width:760px) {
+ .hero { padding-block:28px; }
+ .hero-grid { grid-template-columns:1fr; gap:0; }
+ .hero-visual { display:none; }
+ .hero-actions { gap:8px; }
+ .hero-actions .button { width:auto; flex:1 1 auto; padding-inline:16px; font-size:.875rem; }
+ .promo-card { grid-template-columns:100px minmax(0,1fr); gap:14px; padding:18px; border-radius:22px; }
+ .promo-media { align-self:start; }
+ .promo-media img { height:130px; border-radius:14px; }
+ .promo-media figcaption { font-size:.875rem; line-height:1.4; }
+ .promo-copy { display:contents; }
+ .promo-copy .eyebrow { grid-column:2; grid-row:1; align-self:start; font-size:.875rem; margin:0; line-height:1.4; }
+ .promo-copy .eyebrow::before { display:none; }
+ .promo-copy h2 { grid-column:2; grid-row:1; margin:44px 0 0; align-self:center; font-size:clamp(1.5rem,6vw,2rem); }
+ .promo-copy > p,.promo-facts,.promo-actions { grid-column:1/-1; margin:0; }
+ .promo-copy > .promo-note { margin:0; }
+ .promo-facts { gap:6px 14px; font-size:.875rem; }
+ .promo-actions { gap:12px; }
+ .promo-actions .button { font-size:.875rem; padding-inline:18px; }
+ .promo-details { margin:0; }
+ .promo-details summary { font-size:.875rem; }
+ .book-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .book-gallery img { height:180px; }
+ .course-detail-grid,.course-payments { grid-template-columns:1fr; gap:12px; }
+}
