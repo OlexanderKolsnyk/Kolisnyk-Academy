@@ -33,7 +33,7 @@
 
   function renderTeachers() {
     $("#teachers-list").innerHTML = teachers.map((teacher, index) => `
-      <article class="teacher-card"><div class="teacher-photo"><img src="${teacher.image}" alt="${escapeHtml(teacher.name)} — ${escapeHtml(teacher.subject)}" width="853" height="1280" loading="lazy"></div><div class="teacher-info"><span class="teacher-tag">${escapeHtml(teacher.subject)}</span><h3>${escapeHtml(teacher.name)}</h3><p>${escapeHtml(teacher.trait)}</p><button class="teacher-select" type="button" data-teacher-index="${index}">Хочу заняття →</button></div></article>`).join("");
+      <article class="teacher-card"><div class="teacher-photo"><img src="${teacher.image}" alt="${escapeHtml(teacher.name)} — ${escapeHtml(teacher.subject)}" width="853" height="1280" loading="lazy"></div><div class="teacher-info"><span class="teacher-tag">${escapeHtml(teacher.subject)}</span><h3>${escapeHtml(teacher.name)}</h3><p>${escapeHtml(teacher.trait)}</p><button class="teacher-select" type="button" data-teacher-index="${index}">Запис на пробний урок</button></div></article>`).join("");
     const select = $("#selected-teacher");
     teachers.forEach(teacher => select.add(new Option(`${teacher.name} — ${teacher.subject}`, teacher.name)));
   }
@@ -135,7 +135,7 @@
   }
 
   function renderFree() {
-    $("#free-grid").innerHTML = data.free.map(item => `<a class="free-card" href="${item.href}" target="_blank" rel="noopener" data-link-category="${item.category}"><span class="free-media"><img src="${item.image}" alt="" loading="lazy"><span class="free-symbol" aria-hidden="true">${item.symbol}</span></span><span class="free-body"><span class="free-kicker">${escapeHtml(item.kicker)}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p><span class="free-action">Дізнатися більше ↗</span></span></a>`).join("");
+    $("#free-grid").innerHTML = data.free.map(item => `<a class="free-card" href="${item.href}" target="_blank" rel="noopener" data-link-category="${item.category}"><span class="free-media"><img src="${item.image}" alt="" loading="lazy"><span class="free-symbol" aria-hidden="true">${item.symbol}</span></span><span class="free-body"><span class="free-kicker">${escapeHtml(item.kicker)}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p><span class="free-action">${item.category === "free-nmt" ? "Запис на пробний НМТ" : "Дізнатися більше ↗"}</span></span></a>`).join("");
   }
 
   function renderPrices() {
