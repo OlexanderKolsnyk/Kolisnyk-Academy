@@ -159,7 +159,7 @@
     submit.disabled = true; submit.textContent = "Надсилаємо…";
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 20000);
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
       let response;
       try {
         response = await fetch(window.KAAnalytics.GOOGLE_SCRIPT_URL, {
@@ -185,7 +185,10 @@
       form.reset(); resetVoice(); draftFields.forEach(field => localStorage.removeItem(`ka_${field.id}`));
       Object.keys(valueLabels).forEach(key => outputs[key].textContent = valueLabels[key][1]);
       successDialog.showModal();
-    } catch (_) { error.textContent = "Заявка не була підтверджена сервером. Дані збережено — спробуйте ще раз або напишіть нам у Telegram."; }
+    } catch (failure) {
+      console.warn("KA lead submission could not be confirmed", { name: failure?.name, message: failure?.message });
+      error.textContent = "Не вдалося отримати підтвердження від сервера. Заявка могла зберегтися — перед повторним надсиланням напишіть нам у Telegram. Введені дані залишилися у формі.";
+    }
     finally { submit.disabled = false; submit.innerHTML = original; }
   });
 })();
