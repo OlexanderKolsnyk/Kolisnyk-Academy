@@ -2,6 +2,27 @@ window.SITE_DATA = {
   "links": [],
   "teachers": [
     {
+      "name": "Наталя",
+      "subject": "Математика",
+      "image": "assets/images/update/2-19.webp",
+      "profile": true,
+      "selectionLabel": "Наталя — Математика (анкета 19)"
+    },
+    {
+      "name": "Руслана",
+      "subject": "Математика",
+      "image": "assets/images/update/2-16.webp",
+      "profile": true,
+      "selectionLabel": "Руслана — Математика (анкета 16)"
+    },
+    {
+      "name": "Марія",
+      "subject": "Математика · інформатика",
+      "image": "assets/images/update/2-25.webp",
+      "profile": true,
+      "selectionLabel": "Марія — Математика · інформатика (анкета 25)"
+    },
+    {
       "name": "Анна",
       "subject": "Українська мова",
       "image": "assets/images/update/2-02.webp",
@@ -100,13 +121,6 @@ window.SITE_DATA = {
       "selectionLabel": "Оксана — Математика (анкета 15)"
     },
     {
-      "name": "Руслана",
-      "subject": "Математика",
-      "image": "assets/images/update/2-16.webp",
-      "profile": true,
-      "selectionLabel": "Руслана — Математика (анкета 16)"
-    },
-    {
       "name": "Вероніка",
       "subject": "Математика",
       "image": "assets/images/update/2-17.webp",
@@ -119,13 +133,6 @@ window.SITE_DATA = {
       "image": "assets/images/update/2-18.webp",
       "profile": true,
       "selectionLabel": "Юлія — Математика (анкета 18)"
-    },
-    {
-      "name": "Наталя",
-      "subject": "Математика",
-      "image": "assets/images/update/2-19.webp",
-      "profile": true,
-      "selectionLabel": "Наталя — Математика (анкета 19)"
     },
     {
       "name": "Ліза",
@@ -161,13 +168,6 @@ window.SITE_DATA = {
       "image": "assets/images/update/2-24.webp",
       "profile": true,
       "selectionLabel": "Дар’я — Математика (анкета 24)"
-    },
-    {
-      "name": "Марія",
-      "subject": "Математика · інформатика",
-      "image": "assets/images/update/2-25.webp",
-      "profile": true,
-      "selectionLabel": "Марія — Математика · інформатика (анкета 25)"
     },
     {
       "name": "Богдан",
