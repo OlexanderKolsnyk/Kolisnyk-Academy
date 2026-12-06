@@ -1,0 +1,77 @@
+/* December update: retain the academy palette and make all galleries native scrollers. */
+body { font-size: 16px; }
+.header-inner { gap: 16px; }
+.brand-logo { width: 46px; height: 46px; border-radius: 8px; flex: none; }
+.brand-copy { font-size: 1rem; font-weight: 800; line-height: 1.3; }
+.brand-tagline { font-size: .875rem; font-weight: 500; }
+.desktop-nav { display: none; }
+.menu-button { display: block; flex: none; }
+.mobile-nav { max-height: calc(100dvh - 86px); overflow-y: auto; overscroll-behavior: contain; }
+.mobile-nav a { padding-block: 12px; }
+.header-cta { text-align: center; }
+.footer-bottom { margin-bottom: 0; }
+.learning-stage { margin-block: 44px 64px; }
+.learning-stage > h3 { font-family: var(--font-display); font-size: clamp(1.6rem,3vw,2.3rem); line-height: 1.2; }
+.learning-stage > p { max-width: 850px; color: var(--ink-soft); }
+.learning-quality { margin-top: 70px; }
+.learning-quality > .container { width: 100%; }
+.learning-quality .section-heading h2 { font-size: clamp(1.8rem,3vw,2.6rem); }
+.scroll-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(280px,36%); gap: 20px; overflow-x: auto; padding: 8px 4px 20px; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--rose) var(--paper-2); touch-action: auto; }
+.scroll-row > * { min-width: 0; scroll-snap-align: start; }
+.evidence-photo { display: grid; place-items: center; height: 360px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: white; }
+.evidence-photo img { max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+.gallery-controls { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.gallery-controls button:disabled { opacity: .4; cursor: default; transform: none; }
+.teachers-row { grid-auto-columns: minmax(290px,32%); }
+.teacher-photo { display: block; height: 400px; }
+.teacher-photo.teacher-profile { height: auto; aspect-ratio: 853 / 1280; background: #fff; }
+.teacher-photo.teacher-profile img { object-fit: contain; height: 100%; width: 100%; }
+.teacher-info p { min-height: 0; }
+.teacher-select { font-size: .94rem; white-space: normal; text-align: left; line-height: 1.5; }
+.results > .reviews { padding-top: 60px; background: transparent; }
+.results .results-grid { padding-bottom: 20px; }
+.reviews-row { grid-auto-columns: minmax(300px,42%); align-items: center; }
+.review-photo { height: 260px; padding: 14px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius-md); background: white; }
+.review-photo img { width: 100%; max-height: 100%; object-fit: contain; }
+.bloom-video { max-width: 760px; margin: 30px auto; }
+.bloom-video video { display: block; max-height: 520px; width: 100%; border-radius: var(--radius-md); background: var(--ink); }
+.bloom-club { margin-top: 64px; padding: clamp(24px,4vw,50px); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--pink); }
+.bloom-club h3 { font-size: clamp(2rem,4vw,3rem); font-family: var(--font-display); }
+.bloom-club > div:first-child { max-width: 750px; }
+.bloom-club .evidence-gallery { margin-top: 28px; grid-auto-columns: minmax(250px,32%); }
+.club-price { font-size: 2rem; font-weight: 800; margin-block: 24px; }
+.club-price small { font-size: 1rem; font-weight: 500; }
+.trial-nmt { background: #fff; }
+.trial-grid { display: grid; grid-template-columns: 1.3fr .7fr; align-items: center; gap: 48px; }
+.trial-grid h2 { font-size: clamp(2rem,3.8vw,3.5rem); }
+.trial-grid figure { margin: 0; }
+.trial-grid img { border-radius: var(--radius-md); }
+.trial-grid li { margin-bottom: 12px; }
+.price-card { grid-template-columns: 1fr; }
+.price-amount { text-align: left; }
+.price-amount small { display: block; font-size: .94rem; margin: 8px 0 18px; }
+.price-select { display: inline-flex; }
+#book-title { font-size: clamp(2rem,3.7vw,3.3rem); }
+.book-media img { height: auto; max-height: 560px; object-fit: contain; }
+.book-gallery img { object-fit: contain; }
+.image-dialog { width: min(1100px,96vw); height: min(94dvh,1300px); padding: 56px 16px 16px; border: none; border-radius: 20px; background: var(--paper); color: var(--ink); overflow: auto; }
+.image-dialog::backdrop { background: rgba(20,14,12,.8); }
+.image-dialog > img { width: auto; height: auto; max-width: 100%; margin-inline: auto; }
+.image-dialog > p { text-align: center; margin-top: 20px; }
+.image-dialog .dialog-close { position: fixed; top: 4dvh; right: max(4vw,calc((100vw - 1060px)/2)); z-index: 1; background: white; box-shadow: var(--shadow-sm); }
+@media(max-width:1024px) { .trial-grid { grid-template-columns: 1fr; } .trial-grid figure { max-width: 650px; } }
+@media(max-width:760px) {
+ .header-inner { gap: 8px; }
+ .site-header .brand-copy { display: none; }
+ .header-actions { gap: 7px; }
+ .header-cta { max-width: 205px; padding: 10px 14px; font-size: .875rem; line-height: 1.3; }
+ .brand-logo { width: 40px; height: 40px; }
+ .scroll-row { grid-auto-columns: 87%; }
+ .evidence-photo { height: 320px; }
+ .bloom-club .evidence-gallery { grid-auto-columns: 90%; }
+ .review-photo { height: 240px; }
+ .image-dialog { padding-inline: 6px; }
+ .learning-quality .quality-card { min-height: 0; }
+ .footer-grid { gap: 30px; }
+ .button { white-space: normal; text-align: center; }
+}

@@ -17,7 +17,8 @@
   const outputs = { pace: $("#pace-output"), style: $("#style-output"), control: $("#control-output"), format: $("#format-output") };
   Object.keys(valueLabels).forEach(key => fields[key].addEventListener("input", () => outputs[key].textContent = valueLabels[key][Number(fields[key].value) - 1]));
 
-  const draftFields = [fields.name, fields.contact, fields.message, fields.teacher];
+  const lessonFormat = $("#lesson-format");
+  const draftFields = [fields.name, fields.contact, fields.message, fields.teacher, lessonFormat];
   draftFields.forEach(field => {
     const stored = localStorage.getItem(`ka_${field.id}`);
     if (stored !== null) field.value = stored;
@@ -121,6 +122,7 @@
     const attribution = window.KAAnalytics.attribution;
     const details = [
       `Навчальна ціль: ${selectedGoal || "Не вказано"}`,
+      `Формат навчання: ${lessonFormat.value || "Допоможіть обрати"}`,
       `Бажаний викладач: ${selectedTeacher}`,
       `Темп пояснення: ${preferences.pace}`,
       `Стиль комунікації: ${preferences.style}`,
@@ -139,6 +141,7 @@
     ].join("\n");
     const userMessage = fields.message.value.trim();
     const payload = {
+      lesson_format: lessonFormat.value,
       type: "lead", name: fields.name.value.trim(), contact: fields.contact.value.trim(), message: `${userMessage}${userMessage ? "\n\n" : ""}${details}`,
       audioBase64: recordedBase64 && voiceConfirm.checked ? recordedBase64 : null,
       audioMimeType: recordedBase64 && voiceConfirm.checked ? recordedMimeType : null,

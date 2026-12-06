@@ -4,7 +4,7 @@
   if (!location.hash) window.scrollTo(0, 0);
 
   const data = window.SITE_DATA;
-  const teachers = [...data.teachers].reverse();
+  const teachers = data.teachers;
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const escapeHtml = (value) => String(value).replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
   const icons = {
@@ -33,113 +33,45 @@
 
   function renderTeachers() {
     $("#teachers-list").innerHTML = teachers.map((teacher, index) => `
-      <article class="teacher-card"><div class="teacher-photo"><img src="${teacher.image}" alt="${escapeHtml(teacher.name)} — ${escapeHtml(teacher.subject)}" width="853" height="1280" loading="lazy"></div><div class="teacher-info"><span class="teacher-tag">${escapeHtml(teacher.subject)}</span><h3>${escapeHtml(teacher.name)}</h3><p>${escapeHtml(teacher.trait)}</p><button class="teacher-select" type="button" data-teacher-index="${index}">Запис на пробний урок</button></div></article>`).join("");
+      <article class="teacher-card"><a class="teacher-photo${teacher.profile ? " teacher-profile" : ""}" href="${teacher.image}" data-image-preview aria-label="Відкрити анкету: ${escapeHtml(teacher.name)}"><img src="${teacher.image}" alt="${escapeHtml(teacher.name)} — ${escapeHtml(teacher.subject)}" loading="lazy"></a><div class="teacher-info"><span class="teacher-tag">${escapeHtml(teacher.subject)}</span><h3>${escapeHtml(teacher.name)}</h3><p>${teacher.profile ? "Натисни на анкету, щоб прочитати про викладача." : escapeHtml(teacher.trait || "")}</p><button class="teacher-select" type="button" data-teacher-index="${index}">Запис на перше безкоштовне заняття</button></div></article>`).join("");
     const select = $("#selected-teacher");
-    teachers.forEach(teacher => select.add(new Option(`${teacher.name} — ${teacher.subject}`, teacher.name)));
-  }
-
-  function renderLessons() {
-    $("#lesson-gallery").innerHTML = data.lessons.map(item => `<figure class="lesson-thumb ${escapeHtml(item.format || "wide")}"><img src="${item.image}" alt="${escapeHtml(item.alt)}" loading="lazy"></figure>`).join("");
-  }
-
-  function buildReviewSequence(images, texts) {
-    const mixed = [];
-    images.forEach((image, imageIndex) => {
-      for (let textOffset = 0; textOffset < 2; textOffset += 1) {
-        const text = texts[(imageIndex * 2 + textOffset) % texts.length];
-        mixed.push({ ...text, textReview: true });
-      }
-      mixed.push(image);
-    });
-    return mixed;
-  }
-
-  function reviewCard(item) {
-    if (item.textReview) {
-      const cardWidth = Math.max(285, Math.min(410, 255 + Math.round(item.text.length * .48)));
-      return `<blockquote class="review-card review-text" style="--review-width:${cardWidth}px"><p>${escapeHtml(item.text)}</p><cite>${escapeHtml(item.name)}</cite></blockquote>`;
-    }
-    return `<figure class="review-card review-image"><img src="${item.image}" alt="${escapeHtml(item.alt)}" loading="lazy"></figure>`;
-  }
-
-  function reviewRow(items) {
-    const doubled = [...items, ...items];
-    return `<div class="review-lane" aria-label="Відгуки учнів та батьків — перетягуйте мишкою"><div class="marquee-row">${doubled.map(reviewCard).join("")}</div></div>`;
+    teachers.forEach(teacher => select.add(new Option(teacher.selectionLabel || `${teacher.name} — ${teacher.subject}`, teacher.selectionLabel || `${teacher.name} — ${teacher.subject}`)));
   }
 
   function renderReviews() {
-    $("#reviews-marquee").innerHTML = reviewRow(buildReviewSequence(data.reviews, data.textReviews));
+    $("#reviews-marquee").innerHTML = '<div class="scroll-row reviews-row" tabindex="0" aria-label="Реальні відгуки — гортайте горизонтально">' + data.reviews.map(item => `<a class="review-photo" href="${item.image}" data-image-preview><img src="${item.image}" alt="${escapeHtml(item.alt)}" loading="lazy"></a>`).join("") + '</div>';
   }
 
-  function setupReviewMarquee() {
-    const desktop = matchMedia("(min-width: 721px)");
-    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-    document.querySelectorAll(".review-lane").forEach(lane => {
-      const row = $(".marquee-row", lane);
-      let dragging = false;
-      let startX = 0;
-      let startScroll = 0;
-      let previousTime = performance.now();
-
-      const halfWidth = () => row.scrollWidth / 2;
-      const normalize = () => {
-        const half = halfWidth();
-        if (!half) return;
-        if (lane.scrollLeft >= half) lane.scrollLeft -= half;
-        if (lane.scrollLeft < 0) lane.scrollLeft += half;
-      };
-
-      lane.addEventListener("dragstart", event => event.preventDefault());
-      lane.addEventListener("wheel", event => {
-        if (!desktop.matches) return;
-        const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-        if (!delta) return;
-        event.preventDefault();
-        lane.scrollLeft += delta;
-        normalize();
-      }, { passive: false });
-      lane.addEventListener("pointerdown", event => {
-        if (event.button !== 0) return;
-        dragging = true;
-        startX = event.clientX;
-        startScroll = lane.scrollLeft;
-        lane.classList.add("is-dragging");
-        lane.setPointerCapture(event.pointerId);
-      });
-      lane.addEventListener("pointermove", event => {
-        if (!dragging) return;
-        event.preventDefault();
-        lane.scrollLeft = startScroll - (event.clientX - startX);
-        normalize();
-      });
-      const finishDrag = event => {
-        if (!dragging) return;
-        dragging = false;
-        lane.classList.remove("is-dragging");
-        if (lane.hasPointerCapture(event.pointerId)) lane.releasePointerCapture(event.pointerId);
-      };
-      lane.addEventListener("pointerup", finishDrag);
-      lane.addEventListener("pointercancel", finishDrag);
-
-      const animate = currentTime => {
-        const elapsed = Math.min(currentTime - previousTime, 64);
-        previousTime = currentTime;
-        if (!dragging && desktop.matches && !reducedMotion.matches) {
-          lane.scrollLeft += elapsed * .022;
-          normalize();
-        }
-        requestAnimationFrame(animate);
-      };
-      requestAnimationFrame(animate);
+  function setupGalleryControls() {
+    document.querySelectorAll('.scroll-row').forEach(row => {
+      const controls = document.createElement('div');
+      controls.className = 'gallery-controls';
+      controls.innerHTML = '<button type="button" class="button button-small button-ghost">Попередні</button><button type="button" class="button button-small button-ghost">Наступні</button>';
+      const buttons = controls.querySelectorAll('button');
+      const sync = () => { buttons[0].disabled = row.scrollLeft < 2; buttons[1].disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2; };
+      buttons.forEach((button, i) => button.addEventListener('click', () => row.scrollBy({left: (i ? 1 : -1) * row.clientWidth * .85, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'})));
+      row.addEventListener('scroll', sync, {passive: true});
+      row.addEventListener('keydown', event => { if (event.target === row && ['ArrowLeft','ArrowRight'].includes(event.key)) { event.preventDefault(); row.scrollBy({left: (event.key === 'ArrowRight' ? 1 : -1) * row.clientWidth * .85}); } });
+      row.querySelectorAll('img').forEach(img => img.addEventListener('load', sync));
+      row.after(controls); new ResizeObserver(sync).observe(row); sync();
     });
   }
 
-  function renderFree() {
-    $("#free-grid").innerHTML = data.free.map(item => `<a class="free-card" href="${item.href}" target="_blank" rel="noopener" data-link-category="${item.category}"><span class="free-media"><img src="${item.image}" alt="" loading="lazy"><span class="free-symbol" aria-hidden="true">${item.symbol}</span></span><span class="free-body"><span class="free-kicker">${escapeHtml(item.kicker)}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p><span class="free-action">${item.category === "free-nmt" ? "Запис на пробний НМТ" : "Дізнатися більше ↗"}</span></span></a>`).join("");
+  function setupImagePreview() {
+    const dialog = $('#image-dialog');
+    document.addEventListener('click', event => {
+      const link = event.target.closest('[data-image-preview]');
+      if (!link) return;
+      event.preventDefault();
+      const img = $('img', dialog); img.src = link.href; img.alt = $('img', link)?.alt || 'Матеріали академії';
+      $('a', dialog).href = link.href; dialog.showModal();
+    });
+    $('button', dialog).addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if(event.target === dialog) { const r = dialog.getBoundingClientRect(); if(event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } });
   }
 
   function renderPrices() {
-    $("#pricing-list").innerHTML = data.prices.map(item => `<article class="price-card"><div class="price-copy"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.description)}</p><ul>${item.benefits.map(benefit => `<li>${escapeHtml(benefit)}</li>`).join("")}</ul></div><div class="price-amount"><strong>${escapeHtml(item.price)}</strong><small>${escapeHtml(item.unit)}</small></div></article>`).join("");
+    $("#pricing-list").innerHTML = data.prices.map(item => `<article class="price-card"><div class="price-copy"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.description)}</p><ul>${item.benefits.map(benefit => `<li>${escapeHtml(benefit)}</li>`).join("")}</ul></div><div class="price-amount"><strong>${escapeHtml(item.price)} грн/год</strong><small>за одного учня</small><a class="button button-small button-primary price-select js-lead-cta" data-lesson-format="${escapeHtml(item.title)}" data-cta-location="prices" href="#lead-form">Записатися на заняття</a></div></article>`).join("");
   }
 
   function renderFaq() {
@@ -155,7 +87,7 @@
       button.setAttribute("aria-label", open ? "Відкрити меню" : "Закрити меню");
       menu.hidden = open;
     });
-    menu.addEventListener("click", event => { if (event.target.matches("a")) { menu.hidden = true; button.setAttribute("aria-expanded", "false"); } });
+    menu.addEventListener("click", event => { if (event.target.matches("a")) { menu.hidden = true; button.setAttribute("aria-expanded", "false"); button.setAttribute("aria-label", "Відкрити меню"); } });
   }
 
   function setupTopLinks() {
@@ -192,11 +124,16 @@
       const teacherButton = event.target.closest(".teacher-select");
       if (teacherButton) {
         const teacher = teachers[Number(teacherButton.dataset.teacherIndex)];
-        $("#selected-teacher").value = teacher.name;
+        $("#selected-teacher").value = teacher.selectionLabel || `${teacher.name} — ${teacher.subject}`;
         $(".preferences").open = true;
         sessionStorage.setItem("ka_cta_location", `teacher-${teacher.name}`);
         window.KAAnalytics?.track("Teacher Select", { teacher: teacher.name });
         $("#lead-form").scrollIntoView({ behavior: "smooth" });
+      }
+      const formatLink = event.target.closest('[data-lesson-format]');
+      if (formatLink) {
+        $("#lesson-format").value = formatLink.dataset.lessonFormat;
+        $("#lesson-format").dispatchEvent(new Event('input', {bubbles: true}));
       }
       const goalLink = event.target.closest("[data-goal]");
       if (goalLink) {
@@ -206,7 +143,7 @@
     });
   }
 
-  renderLinks(); renderTeachers(); renderLessons(); renderReviews(); renderFree(); renderPrices(); renderFaq();
-  setupMenu(); setupTopLinks(); setupFaq(); setupSelections(); setupReviewMarquee();
+  renderTeachers(); renderReviews(); renderPrices(); renderFaq();
+  setupMenu(); setupTopLinks(); setupFaq(); setupSelections(); setupGalleryControls(); setupImagePreview();
   $("#current-year").textContent = new Date().getFullYear();
 })();
