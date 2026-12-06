@@ -1,14 +1,6 @@
-/* Анкети та матеріали, надані академією. */
 window.SITE_DATA = {
   "links": [],
   "teachers": [
-    {
-      "name": "Володимир",
-      "subject": "Математика · фізика",
-      "image": "assets/images/update/2-01.webp",
-      "profile": true,
-      "selectionLabel": "Володимир — Математика · фізика (анкета 1)"
-    },
     {
       "name": "Анна",
       "subject": "Українська мова",
@@ -176,13 +168,6 @@ window.SITE_DATA = {
       "image": "assets/images/update/2-25.webp",
       "profile": true,
       "selectionLabel": "Марія — Математика · інформатика (анкета 25)"
-    },
-    {
-      "name": "Анастасія",
-      "subject": "Математика",
-      "image": "assets/images/update/2-26.webp",
-      "profile": true,
-      "selectionLabel": "Анастасія — Математика (анкета 26)"
     },
     {
       "name": "Богдан",

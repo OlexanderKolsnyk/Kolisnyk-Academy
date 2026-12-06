@@ -31,6 +31,8 @@ function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
 
+    if (data.type === "subscription") return saveBloomSubscription_(data);
+
     if (data.type === "lead") {
       var leadSheet = spreadsheet.getSheetByName("Leads");
       if (!leadSheet) leadSheet = spreadsheet.insertSheet("Leads");
@@ -169,4 +171,47 @@ function updateAnalyticsWeekly_(spreadsheet, data, details) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+// Bloom Club payments are verified by a manager, never by the browser.
+function saveBloomSubscription_(data) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Підписка');
+  if (!sheet) throw new Error('Subscription sheet is not configured');
+  var id = String(data.request_id || '');
+  if (!/^bloom-[a-zA-Z0-9-]{8,80}$/.test(id)) throw new Error('Invalid request ID');
+  var action = String(data.action || '');
+  if (['register','report_payment'].indexOf(action) < 0) throw new Error('Invalid action');
+  var name = String(data.name || '').trim().slice(0,120);
+  var telegram = String(data.telegram || '').trim();
+  var contact = String(data.contact || '').trim().slice(0,160);
+  var validTelegram = /^@[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(telegram);
+  var validContact = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) || /^\+?\d[\d\s()-]{8,22}$/.test(contact);
+  if (name.length < 2 || (!validTelegram && !validContact) || (telegram && !validTelegram)) throw new Error('Please provide a valid contact');
+  var literal = function(value) { return "'" + String(value || ''); };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var last = sheet.getLastRow();
+    var found = last > 1 ? sheet.getRange(2,2,last-1,1).createTextFinder(id).matchEntireCell(true).findNext() : null;
+    var row = found ? found.getRow() : 0;
+    var now = new Date();
+    if (!row) {
+      if (action !== 'register') throw new Error('Register before reporting payment');
+      row = firstEmptyRow_(sheet,14);
+      sheet.getRange(row,1,1,14).setValues([[now,id,literal(name),literal(telegram),literal(contact),199,'Очікує оплати','','','','https://pay.mbnk.biz/8MUDiQb1R5fK','',literal(String(data.source || '').slice(0,500)),now]]);
+      sheet.getRange(row,9).setFormula('=IF(H'+row+'="";"";EDATE(H'+row+';1)+MOD(H'+row+';1))');
+      [1,8,9,10,14].forEach(function(column) {sheet.getRange(row,column).setNumberFormat('dd.MM.yyyy HH:mm');});
+    } else if (action === 'report_payment') {
+      var status = String(sheet.getRange(row,7).getValue());
+      if (status === 'Очікує оплати') sheet.getRange(row,7).setValue('Клієнт повідомив про оплату');
+      if (!sheet.getRange(row,10).getValue()) sheet.getRange(row,10).setValue(now);
+      sheet.getRange(row,14).setValue(now);
+    } else if (!sheet.getRange(row,8).getValue()) {
+      sheet.getRange(row,3,1,3).setValues([[literal(name),literal(telegram),literal(contact)]]);
+      sheet.getRange(row,14).setValue(now);
+    }
+    SpreadsheetApp.flush();
+    return ContentService.createTextOutput(JSON.stringify({ok:true,request_id:id,row:row,payment_status:sheet.getRange(row,7).getValue()})).setMimeType(ContentService.MimeType.JSON);
+  } finally { lock.releaseLock(); }
 }

@@ -75,3 +75,21 @@ body { font-size: 16px; }
  .footer-grid { gap: 30px; }
  .button { white-space: normal; text-align: center; }
 }
+
+.lesson-video { margin-block: 28px; }
+.lesson-video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-md); background: var(--ink); }
+.lesson-video > a { display: inline-block; margin-top: 12px; }
+.subscription-dialog { width: min(720px,calc(100vw - 24px)); max-height: 92dvh; padding: clamp(22px,5vw,48px); padding-top: 60px; overflow: auto; border: 0; border-radius: 24px; color: var(--ink); background: var(--paper); }
+.subscription-dialog::backdrop { background: rgba(20,14,12,.75); }
+.subscription-dialog h2 { font-size: clamp(1.9rem,4vw,2.8rem); }
+.subscription-warning { padding: 20px; margin-block: 20px 28px; border: 2px solid var(--peach-dark); border-radius: 18px; background: var(--rose-light); }
+.subscription-warning > strong { font-size: 1.1rem; }
+.subscription-warning p { margin: 12px 0 0; }
+.subscription-dialog small { display: block; font-size: .875rem; color: var(--ink-soft); }
+.subscription-confirm { display: flex; gap: 12px; align-items: flex-start; }
+.subscription-confirm input { width: 22px; height: 22px; flex: none; accent-color: var(--peach-dark); }
+.subscription-dialog .button { margin-block: 10px; }
+#subscription-payment .button { display: flex; width: 100%; }
+#subscription-report-status, #subscription-saved { font-weight: 700; }
+.subscription-dialog .dialog-close { position: sticky; top: 0; float: right; z-index: 2; margin-top: -44px; margin-right: -6px; background: white; box-shadow: var(--shadow-sm); }
+#subscription-saved { overflow-wrap: anywhere; }
