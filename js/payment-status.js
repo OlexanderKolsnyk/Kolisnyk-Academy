@@ -35,7 +35,7 @@
       const result=await response.json(); failures=0;
       const state=states[result.status]||['Виникла технічна помилка','Спробуй перевірити статус пізніше.'];
       $('payment-title').textContent=state[0];$('payment-description').textContent=state[1];
-      if(result.refund && result.status!=='reversed') { $('payment-title').textContent='Є повернення коштів'; $('payment-description').textContent='Для уточнення суми та доступу звернися до менеджера.'; }
+      if(result.refund && result.status==='success') { $('payment-title').textContent='Є повернення коштів'; $('payment-description').textContent='Для уточнення суми та доступу звернися до менеджера.'; }
       $('payment-details').hidden=false;$('payment-order').textContent=orderId;$('payment-date').textContent=format(result.paidAt);$('payment-until').textContent=format(result.accessUntil);
       if(['initializing','created','processing','hold'].includes(result.status) && Date.now()-started<900000 && !document.hidden)timer=setTimeout(check,5000);
     } catch {

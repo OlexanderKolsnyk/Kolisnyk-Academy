@@ -6,11 +6,15 @@
 
 Код і локальні тести готові. 09.12.2026 у Cloudflare власника створено staging Worker `kolisnyk-payments-staging` та D1 `kolisnyk-payments-staging` (ID `c1534058-789e-4c3a-9a81-27f3b406ca5b`, регіон EEUR). Міграцію застосовано, Cron кожні 5 хвилин активний, `ORDER_TOKEN_SECRET` згенеровано й збережено в Cloudflare Secrets. Авторизація Wrangler зберігається в зашифрованому файлі з ключем у Windows Credential Manager.
 
-**Банківський токен ще не додано; `PAYMENTS_ENABLED=false`.** Production-ресурси не створено, для них у конфігурації залишено нульовий ID бази та адресу `.invalid`. У `../js/payment-config.js` порожній `apiBase`, тому чинний сайт продовжує попередній ручний сценарій. Не вмикати API до налаштування банку та тестування.
+**Тестовий токен monobank додано; staging `PAYMENTS_ENABLED=true`.** Підтверджено тестове середовище банку (`Test Caption`, `fake-tds`). Production-ресурси не створено, для них у конфігурації залишено нульовий ID бази та адресу `.invalid`. У `../js/payment-config.js` порожній `apiBase`, тому чинний сайт продовжує попередній ручний сценарій. Тестовий токен не використовувати для реальних продажів.
 
-Перевірено віддалено: health (200, enabled=false), каталог із D1 (Bloom 199 грн, книга 490 грн, курс вимкнено), CORS/preflight, блокування create/webhook без конфігурації (503); замовлень у D1 — 0. Попередні 34 автоматизовані тести та браузерні перевірки пройдено. Реальних банківських транзакцій не було.
+Перевірено віддалено: спочатку блокування оплат без конфігурації; після додавання тестового токена — створення рахунку, банківська тестова оплата вигаданою карткою, справжні підписані webhook `created → processing → success`, повернення на захищену сторінку статусу й календарний строк (09.12.2026 11:19 → 09.01.2027 11:19 Europe/Kyiv). У D1 створено рівно одне grant-завдання для успішної покупки. Окремо виконано банківську відмову у fake-3DS: paid_at порожній, доступ не надається. Виправлено виявлене відображення failure з finalAmount=0 як refund, додано регресійний тест. **35 автоматизованих тестів пройдено**, включно з workerd/D1. Реальних списань не було.
 
 Staging API: https://kolisnyk-payments-staging.4vyhoda4.workers.dev
+
+Staging оформлення: https://kolisnyk-payments-staging.4vyhoda4.workers.dev/index.html
+
+Сторінку формує `scripts/build-staging.mjs` з існуючої форми сайту; публікуються лише 8 дозволених frontend-файлів, без аналітики, секретів чи серверного коду. `npm run deploy:staging` спочатку збирає їх. На production цю тестову форму не підключено.
 
 Staging webhook: https://kolisnyk-payments-staging.4vyhoda4.workers.dev/api/payments/webhook
 

@@ -89,6 +89,13 @@ test('concurrent later events preserve the first committed paid date and calenda
  await Promise.all([applyBankEvent(f.env,first,hash(JSON.stringify(first))),applyBankEvent(f.env,later,hash(JSON.stringify(later)))]);
  const order=f.DB.sqlite.prepare('SELECT * FROM orders').get();assert.equal(order.paid_at,first.modifiedDate);assert.equal(order.access_until,addKyivMonths(first.modifiedDate,1));
 });
+test('bank failure with finalAmount zero is unpaid, not a refund',async t=>{
+ const f=fixture(t),created=await f.create();const id=f.DB.sqlite.prepare('SELECT invoice_id FROM payments').get().invoice_id;
+ assert.equal((await f.webhook(f.event(id,{status:'failure',finalAmount:0}))).status,200);
+ const response=await f.request('/api/payments/status/'+created.data.orderId,{headers:{Authorization:'Bearer '+created.data.accessToken}});
+ const result=await response.json();assert.equal(result.status,'failure');assert.equal(result.refund,false);assert.equal(result.paidAt,null);
+ assert.equal(f.DB.sqlite.prepare("SELECT count(*) AS n FROM fulfillment_jobs WHERE kind='grant_access'").get().n,0);
+});
 for(const status of ['created','processing','hold','failure','expired'])test(`${status} never confirms payment`,async t=>{
  const f=fixture(t);await f.create();const id=f.DB.sqlite.prepare('SELECT invoice_id FROM payments').get().invoice_id;
  assert.equal((await f.webhook(f.event(id,{status}))).status,200);const row=f.DB.sqlite.prepare('SELECT * FROM orders').get();assert.equal(row.status,status);assert.equal(row.paid_at,null);assert.equal(f.DB.sqlite.prepare("SELECT count(*) AS n FROM fulfillment_jobs WHERE kind='grant_access'").get().n,0);

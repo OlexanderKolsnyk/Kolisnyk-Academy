@@ -23,6 +23,7 @@ export default {
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(x=>x.trim()).filter(Boolean);
     const cors = origin && allowed.includes(origin) ? {'Access-Control-Allow-Origin':origin,'Vary':'Origin'} : {};
     try {
+      if (path === '/' && env.ASSETS && request.method === 'GET') return new Response(null,{status:302,headers:{Location:'/index.html','Cache-Control':'no-store'}});
       if (path === '/api/health' && request.method === 'GET') return json({ok:true,enabled:env.PAYMENTS_ENABLED==='true'},200,cors);
       if (request.method === 'OPTIONS') {
         if (!origin || !allowed.includes(origin)) throw new HttpError(403,'origin_not_allowed');
@@ -62,7 +63,7 @@ export default {
         // No personal data or bearer token in the response, URL query or logs.
         return json({orderId:order.id,status:order.status,amount:order.expected_amount,currency:order.currency,
           productName:order.product_name,paidAt:order.paid_at,accessUntil:order.access_until,
-          fulfillmentStatus:order.fulfillment_status,refund:order.status==='reversed'||(order.final_amount!==null&&order.final_amount<order.expected_amount)},200,cors);
+          fulfillmentStatus:order.fulfillment_status,refund:order.status==='reversed'||(order.status==='success'&&order.final_amount!==null&&order.final_amount<order.expected_amount)},200,cors);
       }
       throw new HttpError(404,'not_found');
     } catch (error) {

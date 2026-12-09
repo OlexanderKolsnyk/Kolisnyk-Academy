@@ -20,7 +20,7 @@ export async function processOutbox(env) {
         delivery:order.delivery_json?JSON.parse(order.delivery_json):null,
         amount:order.expected_amount,currency:order.currency,status:order.status,paidAt:order.paid_at,
         accessUntil:order.access_until,createdAt:order.created_at,updatedAt:order.updated_at,
-        modifiedMs:order.modified_ms,refund:order.final_amount!==null&&order.final_amount<order.expected_amount})).toString('base64');
+        modifiedMs:order.modified_ms,refund:order.status==='reversed'||(order.status==='success'&&order.final_amount!==null&&order.final_amount<order.expected_amount)})).toString('base64');
       const sentAt = Date.now();
       const signature = createHmac('sha256',env.SHEETS_SYNC_SECRET).update(`${sentAt}.${payload}`).digest('base64');
       const response = await (env.SYNC_FETCH || fetch)(env.SHEETS_SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
