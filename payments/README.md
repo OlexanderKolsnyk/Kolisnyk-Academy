@@ -4,10 +4,18 @@
 
 ## Поточний стан
 
-Код і локальні тести готові. **Віддалені ресурси Cloudflare ще не створено**, Cloudflare потребує входу, банківський токен не налаштовано. У `wrangler.jsonc` залишено нульові ID баз і адреси `.invalid`; `PAYMENTS_ENABLED=false`. У `../js/payment-config.js` порожній `apiBase`, тому чинний сайт продовжує попередній ручний сценарій. Не вмикати API до розгортання й перевірки.
+Код і локальні тести готові. 09.12.2026 у Cloudflare власника створено staging Worker `kolisnyk-payments-staging` та D1 `kolisnyk-payments-staging` (ID `c1534058-789e-4c3a-9a81-27f3b406ca5b`, регіон EEUR). Міграцію застосовано, Cron кожні 5 хвилин активний, `ORDER_TOKEN_SECRET` згенеровано й збережено в Cloudflare Secrets. Авторизація Wrangler зберігається в зашифрованому файлі з ключем у Windows Credential Manager.
 
-API URL після розгортання: `https://<worker>.<ваш-subdomain>.workers.dev`.
-Webhook: `<API_URL>/api/payments/webhook`. Це шаблони, **не готові адреси**.
+**Банківський токен ще не додано; `PAYMENTS_ENABLED=false`.** Production-ресурси не створено, для них у конфігурації залишено нульовий ID бази та адресу `.invalid`. У `../js/payment-config.js` порожній `apiBase`, тому чинний сайт продовжує попередній ручний сценарій. Не вмикати API до налаштування банку та тестування.
+
+Перевірено віддалено: health (200, enabled=false), каталог із D1 (Bloom 199 грн, книга 490 грн, курс вимкнено), CORS/preflight, блокування create/webhook без конфігурації (503); замовлень у D1 — 0. Попередні 34 автоматизовані тести та браузерні перевірки пройдено. Реальних банківських транзакцій не було.
+
+Staging API: https://kolisnyk-payments-staging.4vyhoda4.workers.dev
+
+Staging webhook: https://kolisnyk-payments-staging.4vyhoda4.workers.dev/api/payments/webhook
+
+Production API URL після окремого розгортання: `https://<worker>.<ваш-subdomain>.workers.dev`.
+Production webhook: `<PRODUCTION_API_URL>/api/payments/webhook`. Production-адресу поки не призначено.
 
 Старі оплати за загальним посиланням `pay.mbnk.biz/8MUDiQb1R5fK` не зіставляються автоматично з новими замовленнями. Для них залишається ручна перевірка. Новий сценарій створює окремий `invoiceId` з `reference` для кожного замовлення.
 
