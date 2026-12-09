@@ -1,7 +1,7 @@
-import { HttpError, hash, safeEqual, json, readBytes, parseJSON } from './common.mjs';
+import { HttpError, hash, safeEqual, syncTokenFor, json, readBytes, parseJSON } from './common.mjs';
 import { verifyWebhook } from './mono.mjs';
 import { createPayment, applyBankEvent, getOrder, scheduledReconcile } from './payments.mjs';
-import { processOutbox } from './outbox.mjs';
+import { processOutbox, syncProjection } from './outbox.mjs';
 async function rateLimit(request, env, bucket, limit, duration) {
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   const window = Math.floor(Date.now()/duration);
@@ -38,6 +38,16 @@ export default {
         return json(result);
       }
       if (origin && !allowed.includes(origin)) throw new HttpError(403,'origin_not_allowed');
+      const syncMatch = path.match(/^\/api\/payments\/sync\/([a-f0-9-]{36})$/);
+      if (syncMatch && request.method === 'GET') {
+        configured(env);
+        if(origin)throw new HttpError(403,'server_only');
+        await rateLimit(request,env,'sync',120,60000);
+        const token=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
+        if(!token || !safeEqual(token,syncTokenFor(env,syncMatch[1])))throw new HttpError(404,'order_not_found');
+        const order=await getOrder(env,syncMatch[1]);if(!order)throw new HttpError(404,'order_not_found');
+        return json({ok:true,...syncProjection(order)});
+      }
       if (path === '/api/products' && request.method === 'GET') {
         await rateLimit(request,env,'products',60,60000);
         const result = await env.DB.prepare('SELECT id,name,amount,currency,kind,access_months FROM products WHERE enabled=1 ORDER BY id').all();

@@ -58,10 +58,11 @@
     "production": {
       "name": "kolisnyk-payments",
       "vars": {
-        "PAYMENTS_ENABLED": "false",
+        "PAYMENTS_ENABLED": "true",
         "ALLOWED_ORIGINS": "https://olexanderkolsnyk.github.io",
         "FRONTEND_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
-        "PUBLIC_API_URL": "https://kolisnyk-payments.4vyhoda4.workers.dev"
+        "PUBLIC_API_URL": "https://kolisnyk-payments.4vyhoda4.workers.dev",
+        "SHEETS_SYNC_URL": "https://script.google.com/macros/s/AKfycbw4sVRam4j1jR6TAq7AgqKHczS7NFXvvdI6iFjin1Pu0gS0E5HSGZ_4VHiGMeetojlIUA/exec"
       },
       "d1_databases": [
         {

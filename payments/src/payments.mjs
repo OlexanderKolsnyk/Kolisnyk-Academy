@@ -22,7 +22,9 @@ export async function createPayment(env, input, idempotencyKey) {
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(idempotency_key) DO NOTHING`).bind(id,idempotencyKey,requestHash,hash(token),product.id,product.name,
         customer.name,customer.email,customer.phone,customer.telegram,customer.delivery ? JSON.stringify(customer.delivery) : null,product.amount,product.currency,now,now),
     env.DB.prepare(`INSERT INTO payments(id,order_id,reference,amount,currency,created_at,updated_at,valid_until,next_check_at)
-      SELECT ?,id,id,expected_amount,currency,?,?,?,? FROM orders WHERE id=?`).bind(randomUUID(),now,now,new Date(Date.now()+3600000).toISOString(),now,id)
+      SELECT ?,id,id,expected_amount,currency,?,?,?,? FROM orders WHERE id=?`).bind(randomUUID(),now,now,new Date(Date.now()+3600000).toISOString(),now,id),
+    env.DB.prepare(`INSERT OR IGNORE INTO fulfillment_jobs(id,order_id,kind,dedupe_key,next_attempt_at,created_at,updated_at)
+      SELECT ?,id,'sheets_sync',?,?,?,? FROM orders WHERE id=?`).bind(randomUUID(),`created:${id}`,now,now,now,id)
   ]);
   let order;
   if (!inserted[0].meta.changes) {

@@ -1,15 +1,13 @@
 // Add this file to the EXISTING bound Apps Script. Add inside doPost's existing try block:
 // if (data.type === 'payment_sync') return kaSyncMonobankPayment_(data);
-// Set PAYMENTS_SYNC_SECRET in Project Settings -> Script Properties, never in this source.
+// No shared secret or bank token is stored in Apps Script. Read authoritative data from our fixed Worker.
 function kaSyncMonobankPayment_(envelope) {
-  var secret = PropertiesService.getScriptProperties().getProperty('PAYMENTS_SYNC_SECRET');
-  if (!secret || !Number.isFinite(envelope.sentAt) || Math.abs(Date.now()-envelope.sentAt)>300000 ||
-      typeof envelope.payload!=='string' || envelope.payload.length>12000 || typeof envelope.signature!=='string') throw new Error('Invalid authenticated payment sync');
-  var expected = Utilities.base64Encode(Utilities.computeHmacSha256Signature(String(envelope.sentAt)+'.'+envelope.payload,secret));
-  var difference = expected.length ^ envelope.signature.length;
-  for(var i=0;i<expected.length;i++) difference |= expected.charCodeAt(i) ^ (envelope.signature.charCodeAt(i)||0);
-  if(difference!==0)throw new Error('Invalid payment sync signature');
-  var data = JSON.parse(Utilities.newBlob(Utilities.base64Decode(envelope.payload)).getDataAsString('UTF-8'));
+  if(typeof envelope.orderId!=='string'||!/^[a-f0-9-]{36}$/.test(envelope.orderId)||typeof envelope.syncToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(envelope.syncToken))throw new Error('Invalid payment sync request');
+  var verified=UrlFetchApp.fetch('https://kolisnyk-payments.4vyhoda4.workers.dev/api/payments/sync/'+envelope.orderId,
+    {headers:{Authorization:'Bearer '+envelope.syncToken},muteHttpExceptions:true});
+  if(verified.getResponseCode()!==200)throw new Error('Payment sync authentication failed');
+  var data=JSON.parse(verified.getContentText());
+  if(data.ok!==true||data.orderId!==envelope.orderId)throw new Error('Payment sync response mismatch');
   if(!/^[a-f0-9-]{36}$/.test(data.orderId)||data.currency!==980||!Number.isSafeInteger(data.amount)||data.amount<=0||!Number.isSafeInteger(data.modifiedMs))throw new Error('Invalid payment data');
   var labels={initializing:'Очікує оплати',created:'Очікує оплати',processing:'Очікує оплати',hold:'Очікує оплати',
     success:data.refund?'Часткове повернення':'Оплату підтверджено',failure:'Оплата не пройшла',expired:'Рахунок прострочено',
@@ -41,4 +39,9 @@ function kaSyncMonobankPayment_(envelope) {
     SpreadsheetApp.flush();
     return ContentService.createTextOutput(JSON.stringify({ok:true,orderId:data.orderId,row:row})).setMimeType(ContentService.MimeType.JSON);
   } finally {lock.releaseLock();}
+}
+
+// Run once from the Apps Script editor to authorize its outbound HTTPS scope.
+function authorizePaymentSync() {
+  UrlFetchApp.fetch('https://kolisnyk-payments.4vyhoda4.workers.dev/api/health');
 }

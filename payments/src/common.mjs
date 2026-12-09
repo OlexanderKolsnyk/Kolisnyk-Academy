@@ -5,6 +5,8 @@ export class HttpError extends Error {
 }
 export const hash = value => createHash('sha256').update(value).digest('hex');
 export const tokenFor = (env, id) => createHmac('sha256', env.ORDER_TOKEN_SECRET).update(`order:${id}`).digest('base64url');
+// Separate server-only capability for one order's Sheets sync. Never sent to frontend.
+export const syncTokenFor = (env, id) => createHmac('sha256', env.ORDER_TOKEN_SECRET).update(`sheets-sync:${id}`).digest('base64url');
 export function safeEqual(a, b) {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
   return x.length === y.length && timingSafeEqual(x, y);

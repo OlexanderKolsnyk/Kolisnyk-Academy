@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign, randomUUID } from 'node:crypto';
 import worker from '../src/index.mjs';
-import { hash, addKyivMonths } from '../src/common.mjs';
+import { hash, addKyivMonths, syncTokenFor } from '../src/common.mjs';
 import { applyBankEvent, scheduledReconcile } from '../src/payments.mjs';
 import { processOutbox } from '../src/outbox.mjs';
 import { LocalD1 } from './d1.mjs';
@@ -173,11 +173,21 @@ test('forged redirect has no effect on server status; status endpoint rejects wr
  const f=fixture(t),c=await f.create();const r=await f.request('/api/payments/status/'+c.data.orderId+'?success=true&status=success',{headers:{Authorization:'Bearer '+c.data.accessToken}});
  assert.equal((await r.json()).status,'created');assert.equal((await f.request('/api/payments/status/'+c.data.orderId,{headers:{Authorization:'Bearer '+'a'.repeat(43)}})).status,404);
 });
-test('outbox is retryable, signs its payload, and does not pretend to grant Telegram access',async t=>{
- const f=fixture(t);await f.create();let attempts=0;f.env.SHEETS_SYNC_SECRET='test-shared-secret';f.env.SHEETS_SYNC_URL='https://sheets.invalid';
- f.env.SYNC_FETCH=async(url,options)=>{attempts++;const body=JSON.parse(options.body),payload=JSON.parse(Buffer.from(body.payload,'base64').toString());assert.ok(body.signature);return Response.json({ok:attempts>1,orderId:payload.orderId});};
+test('outbox retries with a server-only per-order capability, without bank token or contact data in notification',async t=>{
+ const f=fixture(t);const created=await f.create();let attempts=0;f.env.SHEETS_SYNC_URL='https://sheets.invalid';
+ f.env.SYNC_FETCH=async(url,options)=>{attempts++;const body=JSON.parse(options.body);assert.equal(body.syncToken,syncTokenFor(f.env,body.orderId));assert.notEqual(body.syncToken,created.data.accessToken);assert.equal(body.name,undefined);assert.equal(body.amount,undefined);return Response.json({ok:attempts>1,orderId:body.orderId});};
  await processOutbox(f.env);assert.equal(f.DB.sqlite.prepare("SELECT status FROM fulfillment_jobs WHERE kind='sheets_sync'").get().status,'retry');
  f.DB.sqlite.prepare("UPDATE fulfillment_jobs SET next_attempt_at='2020-01-01'").run();await processOutbox(f.env);assert.equal(f.DB.sqlite.prepare("SELECT status FROM fulfillment_jobs WHERE kind='sheets_sync'").get().status,'done');
+});
+test('Sheets data requires a different server-only capability; frontend bearer and another order cannot read it',async t=>{
+ const f=fixture(t),created=await f.create(),id=created.data.orderId;
+ const read=(order,token,origin)=>worker.fetch(new Request('https://payment.test/api/payments/sync/'+order,{headers:{Authorization:'Bearer '+token,...(origin?{Origin:ORIGIN}:{})}}),f.env,{});
+ assert.equal((await read(id,created.data.accessToken)).status,404);
+ assert.equal((await read(id,syncTokenFor(f.env,randomUUID()))).status,404);
+ assert.equal((await read(id,syncTokenFor(f.env,id),true)).status,403);
+ const response=await read(id,syncTokenFor(f.env,id));assert.equal(response.status,200);const data=await response.json();
+ assert.equal(data.name,f.body.customer.name);assert.equal(data.amount,19900);assert.equal(data.status,'created');assert.equal(data.accessToken,undefined);assert.equal(data.syncToken,undefined);
+ assert.equal(response.headers.get('cache-control'),'no-store');
 });
 test('Kyiv calendar-month expiration clamps month ends and preserves wall time across DST',()=>{
  assert.equal(addKyivMonths('2027-01-31T13:45:00.000Z',1),'2027-02-28T13:45:00.000Z');
