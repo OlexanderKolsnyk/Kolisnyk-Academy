@@ -1,0 +1,20 @@
+{
+  "name": "kolisnyk-payments",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "dev": "wrangler dev",
+    "check": "wrangler deploy --dry-run --env staging --outdir .wrangler/build",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:production": "wrangler deploy --env production",
+    "test:unit": "node --test test/payments.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
+  }
+}
