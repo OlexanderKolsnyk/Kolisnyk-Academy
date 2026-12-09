@@ -61,13 +61,13 @@
         "PAYMENTS_ENABLED": "false",
         "ALLOWED_ORIGINS": "https://olexanderkolsnyk.github.io",
         "FRONTEND_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
-        "PUBLIC_API_URL": "https://configure-production-worker-first.invalid"
+        "PUBLIC_API_URL": "https://kolisnyk-payments.4vyhoda4.workers.dev"
       },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "kolisnyk-payments-production",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "5ba97987-592e-4db1-a2eb-6a598e40862e",
           "migrations_dir": "migrations"
         }
       ],

@@ -6,7 +6,7 @@
 
 Код і локальні тести готові. 09.12.2026 у Cloudflare власника створено staging Worker `kolisnyk-payments-staging` та D1 `kolisnyk-payments-staging` (ID `c1534058-789e-4c3a-9a81-27f3b406ca5b`, регіон EEUR). Міграцію застосовано, Cron кожні 5 хвилин активний, `ORDER_TOKEN_SECRET` згенеровано й збережено в Cloudflare Secrets. Авторизація Wrangler зберігається в зашифрованому файлі з ключем у Windows Credential Manager.
 
-**Тестовий токен monobank додано; staging `PAYMENTS_ENABLED=true`.** Підтверджено тестове середовище банку (`Test Caption`, `fake-tds`). Production-ресурси не створено, для них у конфігурації залишено нульовий ID бази та адресу `.invalid`. У `../js/payment-config.js` порожній `apiBase`, тому чинний сайт продовжує попередній ручний сценарій. Тестовий токен не використовувати для реальних продажів.
+**Тестовий токен monobank додано; staging `PAYMENTS_ENABLED=true`.** Підтверджено тестове середовище банку (`Test Caption`, `fake-tds`). Після окремого дозволу власника створено production Worker `kolisnyk-payments` і D1 `kolisnyk-payments-production` (ID `5ba97987-592e-4db1-a2eb-6a598e40862e`, EEUR), застосовано міграцію, Cron і незалежний секрет `ORDER_TOKEN_SECRET`. **Production `PAYMENTS_ENABLED=false`: потрібен бойовий токен monobank.** У `../js/payment-config.js` порожній `apiBase`, тому чинний сайт продовжує попередній ручний сценарій. Тестовий токен не використовувати для реальних продажів.
 
 Перевірено віддалено: спочатку блокування оплат без конфігурації; після додавання тестового токена — створення рахунку, банківська тестова оплата вигаданою карткою, справжні підписані webhook `created → processing → success`, повернення на захищену сторінку статусу й календарний строк (09.12.2026 11:19 → 09.01.2027 11:19 Europe/Kyiv). У D1 створено рівно одне grant-завдання для успішної покупки. Окремо виконано банківську відмову у fake-3DS: paid_at порожній, доступ не надається. Виправлено виявлене відображення failure з finalAmount=0 як refund, додано регресійний тест. **35 автоматизованих тестів пройдено**, включно з workerd/D1. Реальних списань не було.
 
@@ -18,8 +18,11 @@ Staging оформлення: https://kolisnyk-payments-staging.4vyhoda4.workers
 
 Staging webhook: https://kolisnyk-payments-staging.4vyhoda4.workers.dev/api/payments/webhook
 
-Production API URL після окремого розгортання: `https://<worker>.<ваш-subdomain>.workers.dev`.
-Production webhook: `<PRODUCTION_API_URL>/api/payments/webhook`. Production-адресу поки не призначено.
+Production API: https://kolisnyk-payments.4vyhoda4.workers.dev
+
+Production webhook: https://kolisnyk-payments.4vyhoda4.workers.dev/api/payments/webhook
+
+Бойовий API перевірено в безпечному вимкненому стані: health 200/enabled=false, каталог із бойової D1, CORS/preflight, create/webhook 503 без конфігурації. У бойовій D1 0 замовлень. Додавання банківського токена саме по собі не вмикає приймання оплат.
 
 Старі оплати за загальним посиланням `pay.mbnk.biz/8MUDiQb1R5fK` не зіставляються автоматично з новими замовленнями. Для них залишається ручна перевірка. Новий сценарій створює окремий `invoiceId` з `reference` для кожного замовлення.
 
