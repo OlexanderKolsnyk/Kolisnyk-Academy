@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if (window.KA_PAYMENTS?.apiBase) return;
   const $ = id => document.getElementById(id);
   const dialog = $('subscription-dialog'), form = $('subscription-form');
   if (!dialog || !form) return;

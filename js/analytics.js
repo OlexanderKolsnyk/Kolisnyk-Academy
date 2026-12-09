@@ -65,6 +65,8 @@
   document.addEventListener("click", event => {
     const control = event.target.closest("a,button");
     if (!control || control.disabled || control.getAttribute("aria-disabled") === "true") return;
+    // Payment capability links must never send tokens or private bank URLs to click analytics.
+    if (control.hasAttribute("data-private-link")) return;
     const ctaLocation = control.dataset.ctaLocation || "";
     const linkCategory = control.dataset.linkCategory || "";
     if (ctaLocation) sessionStorage.setItem("ka_cta_location", ctaLocation);

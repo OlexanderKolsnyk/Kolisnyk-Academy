@@ -1,0 +1,8 @@
+body { min-height:100dvh; display:grid; place-items:center; padding:24px; }
+.payment-result { width:min(760px,100%); padding:clamp(24px,5vw,56px); background:white; border-radius:28px; border:1px solid var(--line); }
+.payment-result h1 { font-size:clamp(1.8rem,5vw,3rem); margin-top:28px; }
+.payment-result .eyebrow { margin-top:32px; }
+.payment-result dl { display:grid; grid-template-columns:1fr 1.4fr; gap:12px; margin:28px 0; }
+.payment-result dd { margin:0; overflow-wrap:anywhere; font-weight:700; }
+.payment-result dt { color:var(--ink-soft); }
+@media(max-width:500px){.payment-result dl{grid-template-columns:1fr}.payment-result dd{margin-bottom:12px}}

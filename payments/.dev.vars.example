@@ -1,0 +1,3 @@
+# Example only. Never commit actual secrets or use a production token in local mock tests.
+MONOBANK_API_TOKEN=
+ORDER_TOKEN_SECRET=

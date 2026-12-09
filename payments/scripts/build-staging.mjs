@@ -1,0 +1,13 @@
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {resolve,dirname} from 'node:path';
+const payments=resolve(dirname(fileURLToPath(import.meta.url)),'..'),site=resolve(payments,'..');
+const out=resolve(payments,'.wrangler/staging-assets');
+for(const folder of ['','css','js'])mkdirSync(resolve(out,folder),{recursive:true});
+const dialog=readFileSync(resolve(site,'index.html'),'utf8').match(/<dialog aria-labelledby="subscription-title"[\s\S]*?<\/dialog>/)?.[0];
+if(!dialog)throw Error('Subscription dialog missing');
+writeFileSync(resolve(out,'index.html'),`<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Тестова оплата — Kolisnyk Academy</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/payment-status.css"><script src="js/payment-config.js" defer></script><script src="js/payment-checkout.js" defer></script></head><body><main class="payment-result"><p class="eyebrow">Kolisnyk Academy · staging</p><h1>Тестове оформлення покупки</h1><p>Окреме середовище перевірки. Використовуй лише вигадані контактні дані та тестову картку на платіжній сторінці, яка явно позначена як тестова.</p><button class="button button-primary" data-subscription-open type="button">Оплатити підписку</button> <button class="button button-ghost" data-payment-product="nmt-book" type="button">Купити книгу</button><p><a href="https://olexanderkolsnyk.github.io/Kolisnyk-Academy/">Основний сайт</a></p></main>${dialog}</body></html>`);
+for(const file of ['payment-status.html','privacy.html','css/style.css','css/payment-status.css','js/payment-checkout.js','js/payment-status.js'])copyFileSync(resolve(site,file),resolve(out,file));
+writeFileSync(resolve(out,'js/payment-config.js'),'window.KA_PAYMENTS=Object.freeze({apiBase:location.origin});\n');
+writeFileSync(resolve(out,'_headers'),'/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n  Cache-Control: no-store\n');
+console.log('Staging checkout built; no analytics, credentials or backend source included.');

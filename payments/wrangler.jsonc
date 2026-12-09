@@ -1,0 +1,82 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kolisnyk-payments-local",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "PAYMENTS_ENABLED": "false",
+    "ALLOWED_ORIGINS": "http://127.0.0.1:8766,http://localhost:8766",
+    "FRONTEND_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
+    "PUBLIC_API_URL": "https://configure-worker-first.invalid"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kolisnyk-payments-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "kolisnyk-payments-staging",
+      "vars": {
+        "PAYMENTS_ENABLED": "true",
+        "ALLOWED_ORIGINS": "https://kolisnyk-payments-staging.4vyhoda4.workers.dev,http://127.0.0.1:8766,http://localhost:8766",
+        "FRONTEND_URL": "https://kolisnyk-payments-staging.4vyhoda4.workers.dev/",
+        "PUBLIC_API_URL": "https://kolisnyk-payments-staging.4vyhoda4.workers.dev"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "kolisnyk-payments-staging",
+          "database_id": "c1534058-789e-4c3a-9a81-27f3b406ca5b",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "triggers": {
+        "crons": [
+          "*/5 * * * *"
+        ]
+      },
+      "assets": {
+        "directory": ".wrangler/staging-assets",
+        "html_handling": "none",
+        "run_worker_first": [
+          "/api/*"
+        ],
+        "binding": "ASSETS"
+      }
+    },
+    "production": {
+      "name": "kolisnyk-payments",
+      "vars": {
+        "PAYMENTS_ENABLED": "true",
+        "ALLOWED_ORIGINS": "https://olexanderkolsnyk.github.io",
+        "FRONTEND_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
+        "PUBLIC_API_URL": "https://kolisnyk-payments.4vyhoda4.workers.dev",
+        "SHEETS_SYNC_URL": "https://script.google.com/macros/s/AKfycbw4sVRam4j1jR6TAq7AgqKHczS7NFXvvdI6iFjin1Pu0gS0E5HSGZ_4VHiGMeetojlIUA/exec"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "kolisnyk-payments-production",
+          "database_id": "5ba97987-592e-4db1-a2eb-6a598e40862e",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "triggers": {
+        "crons": [
+          "*/5 * * * *"
+        ]
+      }
+    }
+  }
+}
