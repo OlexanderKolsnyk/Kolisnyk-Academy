@@ -16,6 +16,9 @@ function configured(env) {
     try { if (new URL(env[key]).protocol !== 'https:') throw new Error(); } catch { throw new HttpError(503,'payments_not_configured'); }
   }
 }
+function syncSoon(env,ctx) {
+  if(env.SHEETS_SYNC_URL)ctx.waitUntil(processOutbox(env).catch(()=>console.warn('Payment sync deferred')));
+}
 export default {
   async fetch(request,env,ctx) {
     const path = new URL(request.url).pathname;
@@ -35,6 +38,7 @@ export default {
         const bytes = await readBytes(request,16384);
         await verifyWebhook(env,bytes,request.headers.get('x-sign'));
         const result = await applyBankEvent(env,parseJSON(bytes),hash(bytes));
+        syncSoon(env,ctx);
         return json(result);
       }
       if (origin && !allowed.includes(origin)) throw new HttpError(403,'origin_not_allowed');
@@ -61,6 +65,7 @@ export default {
         const input = parseJSON(await readBytes(request,8192));
         if (!input || typeof input!=='object' || Array.isArray(input)) throw new HttpError(400,'invalid_order');
         const created = await createPayment(env,input,request.headers.get('Idempotency-Key'));
+        syncSoon(env,ctx);
         return json(created,created.pageUrl ? 200 : 202,cors);
       }
       const match = path.match(/^\/api\/payments\/status\/([a-f0-9-]{36})$/);
@@ -70,6 +75,7 @@ export default {
         const token = request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
         const order = await getOrder(env,match[1]);
         if (!token || !order || !safeEqual(hash(token),order.access_token_hash)) throw new HttpError(404,'order_not_found');
+        syncSoon(env,ctx);
         // No personal data or bearer token in the response, URL query or logs.
         return json({orderId:order.id,status:order.status,amount:order.expected_amount,currency:order.currency,
           productName:order.product_name,paidAt:order.paid_at,accessUntil:order.access_until,

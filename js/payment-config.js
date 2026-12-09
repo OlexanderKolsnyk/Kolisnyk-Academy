@@ -1,2 +1,2 @@
-/* Empty means the existing manual checkout remains in use. Set only after staging passes and rollout approval. */
-window.KA_PAYMENTS = Object.freeze({ apiBase: "" });
+/* Public API address only. All bank credentials stay in Cloudflare Secrets. */
+window.KA_PAYMENTS = Object.freeze({ apiBase: "https://kolisnyk-payments.4vyhoda4.workers.dev" });
