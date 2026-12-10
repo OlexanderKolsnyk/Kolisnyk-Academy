@@ -35,7 +35,7 @@
         "PUBLIC_API_URL": "https://kolisnyk-payments-staging.4vyhoda4.workers.dev",
         "ACADEMY_ENABLED": "true",
         "BOT_USERNAME": "Kolisnyk_academy_bot",
-        "ADMIN_CHAT_IDS": "8382095972,8313825231",
+        "ADMIN_CHAT_IDS": "8382095972,8313825231,388355264",
         "BLOOM_INFO_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
         "ACCESS_ENFORCEMENT_ENABLED": "false"
       },
@@ -97,7 +97,7 @@
         "ACADEMY_ENABLED": "true",
         "BLOOM_CHANNEL_ID": "-1005649318010",
         "LIFETIME_TELEGRAM_IDS": "8313825231,388355264,8382095972",
-        "ADMIN_CHAT_IDS": "8382095972,8313825231",
+        "ADMIN_CHAT_IDS": "8382095972,8313825231,388355264",
         "BLOOM_INFO_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
         "BOT_USERNAME": "Kolisnyk_academy_bot",
         "ACCESS_ENFORCEMENT_ENABLED": "false"
