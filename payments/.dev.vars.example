@@ -18,3 +18,5 @@ BLOOM_INFO_URL=
 
 # Keep removals disabled until existing paid terms are reconciled.
 ACCESS_ENFORCEMENT_ENABLED=false
+
+MANUAL_SHEETS_ENABLED=false

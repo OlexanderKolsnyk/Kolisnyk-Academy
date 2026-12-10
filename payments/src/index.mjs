@@ -3,6 +3,7 @@ import { verifyWebhook } from './mono.mjs';
 import { createPayment, applyBankEvent, getOrder, scheduledReconcile } from './payments.mjs';
 import { processOutbox, syncProjection } from './outbox.mjs';
 import { academyWebhook, academyTick } from './academy.mjs';
+import { applyManualAccess,syncManualAccess } from './academy-manual.mjs';
 import { claimLink, one, subscription } from './academy-store.mjs';
 // The same gate serializes bank events, user actions and access expiry across I/O.
 // No second Telegram bot and no separate user/subscription database are created.
@@ -14,6 +15,15 @@ export class AcademyCoordinator {
       if(new URL(request.url).pathname==='/internal/academy/bank-event') {
         const {event,eventHash}=await request.json();
         return json(await applyBankEvent(env,event,eventHash,'poll'));
+      }
+      if(new URL(request.url).pathname==='/internal/academy/manual-access') {
+        const data=await request.json(),reports=[];
+        if(!Array.isArray(data.records)||data.records.length>5)return json({ok:false},400);
+        for(const record of data.records) {
+          try { reports.push(await applyManualAccess(env,record)); }
+          catch(error) { if(!(error instanceof HttpError)||error.status>=500)throw error;reports.push({reference:record.reference,telegram_id:record.telegram_id,status:error.code}); }
+        }
+        return json({ok:true,reports});
       }
       if(new URL(request.url).pathname==='/internal/academy/tick') {
         await academyTick(env);
@@ -136,6 +146,7 @@ const paymentWorker = {
       }});
       await coordinator.fetch(new Request('https://internal/internal/academy/tick',{method:'POST'}));
       await processOutbox(env);
+      if(env.MANUAL_SHEETS_ENABLED==='true') { try { await syncManualAccess(env); } catch { console.warn('Manual access sync deferred'); } }
       return;
     }
     await scheduledReconcile(env);

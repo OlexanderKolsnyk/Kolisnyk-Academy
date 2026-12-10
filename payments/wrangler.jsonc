@@ -37,7 +37,8 @@
         "BOT_USERNAME": "Kolisnyk_academy_bot",
         "ADMIN_CHAT_IDS": "8382095972,8313825231,388355264",
         "BLOOM_INFO_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
-        "ACCESS_ENFORCEMENT_ENABLED": "false"
+        "ACCESS_ENFORCEMENT_ENABLED": "false",
+        "MANUAL_SHEETS_ENABLED": "false"
       },
       "d1_databases": [
         {
@@ -100,7 +101,8 @@
         "ADMIN_CHAT_IDS": "8382095972,8313825231,388355264",
         "BLOOM_INFO_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
         "BOT_USERNAME": "Kolisnyk_academy_bot",
-        "ACCESS_ENFORCEMENT_ENABLED": "false"
+        "ACCESS_ENFORCEMENT_ENABLED": "false",
+        "MANUAL_SHEETS_ENABLED": "true"
       },
       "d1_databases": [
         {

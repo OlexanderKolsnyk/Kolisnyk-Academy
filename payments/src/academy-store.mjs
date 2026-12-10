@@ -74,9 +74,12 @@ export function bankStatements(env,orderId) {
        COALESCE(CAST(ROUND((julianday(o.access_until)-julianday(o.paid_at))*86400000) AS INTEGER),?),o.expected_amount,'UAH'
       FROM orders o JOIN payments p ON p.order_id=o.id JOIN ka_order_links l ON l.order_id=o.id
       WHERE o.id=? AND l.telegram_id IS NOT NULL AND o.product_id='bloom-club'
-       AND p.status='success' AND p.final_amount=o.expected_amount AND o.paid_at IS NOT NULL`,PERIOD,orderId),
+       AND p.status='success' AND p.final_amount=o.expected_amount AND o.paid_at IS NOT NULL
+       AND NOT EXISTS(SELECT 1 FROM ka_manual_access m WHERE m.reference=o.id)`,PERIOD,orderId),
     stmt(env,`UPDATE ka_credits SET refunded=1 WHERE provider='mono' AND transaction_id IN
       (SELECT invoice_id FROM payments WHERE order_id=? AND (status='reversed' OR (status='success' AND final_amount=0)))`,orderId),
+    stmt(env,`UPDATE ka_credits SET refunded=1 WHERE provider='admin' AND transaction_id='sheet:'||?
+      AND EXISTS(SELECT 1 FROM payments p WHERE p.order_id=? AND (p.status='reversed' OR (p.status='success' AND p.final_amount=0)))`,orderId,orderId),
     stmt(env,`INSERT OR IGNORE INTO ka_jobs(id,telegram_id,kind,payload,due_ms,created_ms)
       SELECT 'refund-review:'||p.invoice_id||':'||p.modified_ms,l.telegram_id,'alert',?, ?,?
       FROM payments p JOIN ka_order_links l ON l.order_id=p.order_id

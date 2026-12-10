@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { LocalD1 } from './d1.mjs';
 import { DAY,PERIOD,GRACE,upsertUser,subscription,status,addCredit,setLifetime,claimLink,claimOrder,bankStatements,enqueue,run,rows } from '../src/academy-store.mjs';
 import { joinRequest,invite,memberUpdate,scheduleReminders,processAcademyJobs,recipients,telegram } from '../src/academy-jobs.mjs';
+import { applyManualAccess } from '../src/academy-manual.mjs';
 import { academyWebhook,menu,processTelegramUpdate } from '../src/academy.mjs';
 import { renderResult,handleNmt,subjects,config,nmtSetting } from '../src/academy-nmt.mjs';
 import { adminAction,analytics } from '../src/academy-admin.mjs';
@@ -11,7 +12,7 @@ import { applyBankEvent } from '../src/payments.mjs';
 import { importSQL } from '../scripts/import-bot-users.mjs';
 const epoch=Date.UTC(2026,11,9,10,0,0,123);
 function fixture(t) {
- const DB=new LocalD1();DB.sqlite.exec(readFileSync(new URL('../migrations/0002_academy.sql',import.meta.url),'utf8'));
+ const DB=new LocalD1();DB.sqlite.exec(readFileSync(new URL('../migrations/0002_academy.sql',import.meta.url),'utf8'));DB.sqlite.exec(readFileSync(new URL('../migrations/0003_manual_access.sql',import.meta.url),'utf8'));
  let now=epoch;const clock=Date.now;Date.now=()=>now;t.after(()=>{Date.now=clock;DB.close();});
  const calls=[],members=new Map();let fail=null;
  const env={DB,ACADEMY_ENABLED:'true',ACCESS_ENFORCEMENT_ENABLED:'true',BOT_TOKEN:'test-only',BOT_USERNAME:'test_academy_bot',BLOOM_CHANNEL_ID:'-1001234567890',ADMIN_CHAT_IDS:'99',
@@ -299,4 +300,41 @@ test('migration safety switch preserves existing members and pending join reques
  assert.equal(f.members.get(123),'member');
  f.env.ACCESS_ENFORCEMENT_ENABLED='true';f.now=epoch+34*DAY;await scheduleReminders(f.env);await processAcademyJobs(f.env);
  assert.equal(f.members.get(123),'kicked');
+});
+
+function manualRecord(reference='sheet-test',uid=123) {return {source:'1KYgRHGSY1Kt1QIXqt87_RyDLj2_BONipPfyq4hnT-ww',reference,telegram_id:uid,paid_ms:epoch,end_ms:epoch+31*DAY,amount:19900};}
+test('full bank refund revokes its sheet-confirmed purchase; repeated polling cannot restore it',async t=>{
+ const f=fixture(t);await f.user();await f.order();const row=manualRecord('order1');await applyManualAccess(f.env,row);
+ await run(f.env,"UPDATE payments SET status='reversed',final_amount=0 WHERE order_id='order1'");await f.env.DB.batch(bankStatements(f.env,'order1'));
+ assert.equal(status(await subscription(f.env,123)),'inactive');await applyManualAccess(f.env,row);
+ assert.equal(status(await subscription(f.env,123)),'inactive');
+});
+test('manager sheet confirmation grants exact agreed dates once and sends a private invitation without changing bank state',async t=>{
+ const f=fixture(t);await f.user();await f.order('manual-order','processing');const row=manualRecord('manual-order');
+ await applyManualAccess(f.env,row);await applyManualAccess(f.env,row);
+ assert.equal((await subscription(f.env,123)).end_ms,row.end_ms);
+ assert.equal(f.DB.sqlite.prepare('SELECT COUNT(*) n FROM ka_credits').get().n,1);
+ assert.equal(f.DB.sqlite.prepare("SELECT status FROM payments WHERE order_id='manual-order'").get().status,'processing');
+ for(let i=0;i<4;i++)await processAcademyJobs(f.env);
+ const messages=f.calls.filter(x=>x.method==='sendMessage');assert.equal(messages.length,1);assert.equal(messages[0].payload.chat_id,123);
+ assert.equal(messages[0].payload.reply_markup.inline_keyboard[0][0].url,'https://t.me/+test-owned-link');
+ await assert.rejects(()=>applyManualAccess(f.env,{...row,end_ms:row.end_ms+DAY}),/manual_already_applied/);
+});
+test('manual access cannot bind other users or unstarted accounts; a later bank confirmation cannot double the paid period',async t=>{
+ const f=fixture(t);await f.user();await f.order();
+ await assert.rejects(()=>applyManualAccess(f.env,manualRecord('order1',456)),/manual_user_not_started/);
+ await applyManualAccess(f.env,manualRecord('order1'));
+ await f.env.DB.batch(bankStatements(f.env,'order1'));
+ assert.equal(f.DB.sqlite.prepare('SELECT COUNT(*) n FROM ka_credits').get().n,1);
+ assert.equal((await subscription(f.env,123)).end_ms,epoch+31*DAY);
+ await f.user(456);await assert.rejects(()=>applyManualAccess(f.env,manualRecord('order1',456)),/manual_already_applied/);
+});
+test('bank-credited orders are reused and migration failures roll back all access changes',async t=>{
+ const f=fixture(t);await f.user();const order=await f.order();await claimLink(f.env,order);
+ await claimOrder(f.env,123,(await claimLink(f.env,order)).split('claim_')[1]);
+ const before=(await subscription(f.env,123)).end_ms;
+ assert.equal((await applyManualAccess(f.env,manualRecord('order1'))).status,'already_bank');
+ assert.equal((await subscription(f.env,123)).end_ms,before);assert.equal(f.DB.sqlite.prepare('SELECT COUNT(*) n FROM ka_credits').get().n,1);
+ f.DB.failBatch=true;await assert.rejects(()=>applyManualAccess(f.env,manualRecord('another')));f.DB.failBatch=false;
+ assert.equal(f.DB.sqlite.prepare("SELECT COUNT(*) n FROM ka_manual_access WHERE reference='another'").get().n,0);
 });

@@ -129,6 +129,14 @@ async function deliver(env,job) {
     return;
   }
   const sub=await subscription(env,uid);
+  if(job.kind==='manual_access') {
+    if(!allowed(sub))return;
+    const member=await telegram(env,'getChatMember',{chat_id:await channelId(env),user_id:uid});
+    const inside=['member','administrator','creator'].includes(member.status);
+    if(inside)await run(env,'UPDATE ka_subscriptions SET member=1 WHERE telegram_id=?',uid);
+    const until=sub?.lifetime?'довічний':new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',dateStyle:'medium',timeStyle:'short'}).format(new Date(sub.end_ms));
+    return send(env,uid,`✅ Менеджер підтвердив оплату Bloom Club. Доступ: ${until}.`+(inside?' Ви вже в каналі.':' Натисніть кнопку, щоб подати персональну заявку на вступ.'),inside?renewKeyboard().inline_keyboard:[[{text:'Увійти до Bloom Club',url:await invite(env,uid)}],...renewKeyboard().inline_keyboard]);
+  }
   if(job.kind==='payment') return send(env,uid,'✅ Оплату підтверджено. Підписку Bloom Club оновлено.',renewKeyboard().inline_keyboard);
   if(job.kind==='closed') {
     if(env.ACCESS_ENFORCEMENT_ENABLED!=='true')return;

@@ -9,7 +9,7 @@ export async function apps(env,action,args={}) {
   if(!env.APPS_SCRIPT_URL||!env.API_SECRET) throw new HttpError(503,'nmt_not_configured');
   const response=await (env.APPS_FETCH||fetch)(env.APPS_SCRIPT_URL,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:env.API_SECRET,action,...args}),redirect:'follow',
-    signal:AbortSignal.timeout(['get_results','get_results_history','get_credentials','link_by_credentials'].includes(action)?18000:action==='get_config_bundle'?6000:8000)
+    signal:AbortSignal.timeout(['get_results','get_results_history','get_credentials','link_by_credentials','get_manual_access','report_manual_access'].includes(action)?18000:action==='get_config_bundle'?6000:8000)
   });
   const data=await response.json();
   if(!response.ok||data.ok!==true) throw new HttpError(503,'nmt_source_unavailable');

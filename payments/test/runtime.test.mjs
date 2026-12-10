@@ -73,7 +73,7 @@ test('real workerd + D1 + Durable Object: bot, claim, concurrent duplicate bank 
     throw new Error('Unexpected real network request');
    }}));
  t.after(()=>mf.dispose());const db=await mf.getD1Database('DB');
- for(const name of ['0001_payments.sql','0002_academy.sql'])for(const sql of migrationStatements(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8')))await db.prepare(sql).run();
+ for(const name of ['0001_payments.sql','0002_academy.sql','0003_manual_access.sql'])for(const sql of migrationStatements(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8')))await db.prepare(sql).run();
  const sendUpdate=(update,secret=bindings.TELEGRAM_WEBHOOK_SECRET)=>mf.dispatchFetch('https://api.test/telegram',{method:'POST',headers:{'X-Telegram-Bot-Api-Secret-Token':secret},body:JSON.stringify(update)});
  const start={update_id:1,message:{message_id:1,chat:{id:123,type:'private'},from:{id:123,first_name:'Test'},text:'/start source'}};
  assert.equal((await sendUpdate(start,'forged')).status,401);assert.equal((await sendUpdate(start)).status,200);
