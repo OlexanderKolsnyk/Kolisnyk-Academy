@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { HttpError, hash, tokenFor, nowISO, validateCustomer, addKyivMonths } from './common.mjs';
 import { monoRequest, invoiceRequest } from './mono.mjs';
+import { bankStatements, PERIOD } from './academy-store.mjs';
 export const BANK_STATUSES = new Set(['created','processing','hold','success','failure','reversed','expired']);
 export async function getOrder(env, id) {
   return env.DB.prepare(`SELECT o.*,p.invoice_id,p.page_url,p.status AS payment_status,p.final_amount,p.modified_ms,p.modified_date,
@@ -81,22 +82,24 @@ export async function applyBankEvent(env, event, eventHash, source = 'webhook') 
   const finalAmount = event.finalAmount ?? event.amount;
   const canTransition = !(order.payment_status === 'reversed' && event.status !== 'reversed') &&
     !(order.payment_status === 'success' && !['success','reversed'].includes(event.status));
-  const outcome = ms < order.modified_ms ? 'stale' : ms === order.modified_ms ? 'duplicate_or_conflict' : !canTransition ? 'invalid_transition' : 'applied';
+  const conflict = ms === order.modified_ms && (event.status!==order.payment_status || finalAmount!==order.final_amount);
+  const outcome = ms < order.modified_ms ? 'stale' : ms === order.modified_ms && !(source==='poll' && conflict && canTransition) ? 'duplicate_or_conflict' : !canTransition ? 'invalid_transition' : 'applied';
   const now = nowISO(), modified = new Date(ms).toISOString();
   const statements = [env.DB.prepare(`INSERT OR IGNORE INTO payment_events(id,invoice_id,status,event_hash,modified_date,received_at,processed_at,processing_result)
     VALUES(?,?,?,?,?,?,?,?)`).bind(randomUUID(),event.invoiceId,event.status,eventHash,modified,now,now,`${source}:${outcome}`)];
+  if(conflict && source==='webhook')statements.push(env.DB.prepare('UPDATE payments SET next_check_at=? WHERE order_id=?').bind(now,order.id));
   if (outcome === 'applied') {
     const fullSuccess = event.status === 'success' && finalAmount === order.expected_amount;
     const paidAt = fullSuccess ? (order.paid_at || modified) : order.paid_at;
-    const until = fullSuccess && order.access_months ? addKyivMonths(paidAt,order.access_months) : order.access_until;
+    const until = fullSuccess && order.access_months ? (env.ACADEMY_ENABLED==='true' && order.product_id==='bloom-club' ? new Date(Date.parse(paidAt)+PERIOD).toISOString() : addKyivMonths(paidAt,order.access_months)) : order.access_until;
     const fulfillment = event.status === 'reversed' ? 'revoke_pending' : event.status === 'success' && !fullSuccess ? 'refund_review' : fullSuccess ? (order.fulfillment_status === 'fulfilled' ? 'fulfilled' : 'pending_manual') : 'unpaid';
     // Every subsequent write is conditional on this exact payment version, protecting against concurrent newer events.
     statements.push(env.DB.prepare(`UPDATE payments SET invoice_id=COALESCE(invoice_id,?),status=?,final_amount=?,
       failure_reason=?,modified_date=?,modified_ms=?,last_event_hash=?,updated_at=?,last_checked_at=?,next_check_at=?
-      WHERE order_id=? AND (invoice_id IS NULL OR invoice_id=?) AND modified_ms<?
+      WHERE order_id=? AND (invoice_id IS NULL OR invoice_id=?) AND (modified_ms<? OR (?='poll' AND modified_ms=?))
       AND NOT(status='reversed' AND ?<>'reversed') AND NOT(status='success' AND ? NOT IN ('success','reversed'))`)
       .bind(event.invoiceId,event.status,finalAmount,String(event.failureReason || '').slice(0,200),modified,ms,eventHash,now,now,
-        new Date(Date.now()+(event.status==='success'?86400000:300000)).toISOString(),order.id,event.invoiceId,ms,event.status,event.status));
+        new Date(Date.now()+(event.status==='success'?86400000:300000)).toISOString(),order.id,event.invoiceId,ms,source,ms,event.status,event.status));
     statements.push(env.DB.prepare(`UPDATE orders SET status=?,paid_at=COALESCE(paid_at,?),access_until=COALESCE(access_until,?),fulfillment_status=?,updated_at=?
       WHERE id=? AND EXISTS(SELECT 1 FROM payments WHERE order_id=orders.id AND last_event_hash=?)`)
       .bind(event.status,paidAt,until,fulfillment,now,order.id,eventHash));
@@ -111,6 +114,7 @@ export async function applyBankEvent(env, event, eventHash, source = 'webhook') 
       SELECT ?,id,'sheets_sync',?,?,?,? FROM orders WHERE id=? AND EXISTS(SELECT 1 FROM payments WHERE order_id=orders.id AND last_event_hash=?)`)
       .bind(randomUUID(),`sheets:${order.id}:${modified}`,now,now,now,order.id,eventHash));
   }
+  statements.push(...bankStatements(env,order.id));
   await env.DB.batch(statements);
   return { ok:true, result:outcome };
 }
@@ -121,7 +125,8 @@ export async function reconcileOne(env, order) {
   if (!lease?.invoice_id) return;
   try {
     const event = await monoRequest(env, '/api/merchant/invoice/status?invoiceId='+encodeURIComponent(lease.invoice_id));
-    await applyBankEvent(env,event,hash(JSON.stringify(event)),'poll');
+    if(env.APPLY_BANK_EVENT)await env.APPLY_BANK_EVENT(event,hash(JSON.stringify(event)));
+    else await applyBankEvent(env,event,hash(JSON.stringify(event)),'poll');
     if (event.status === 'success') await env.DB.prepare('UPDATE payments SET next_check_at=? WHERE order_id=?')
       .bind(new Date(Date.now()+86400000).toISOString(),order.id).run();
   } catch {

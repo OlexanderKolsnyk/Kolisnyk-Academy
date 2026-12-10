@@ -25,7 +25,7 @@
   const catalog=fetch(base+'/api/products',{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(async response=>{
     if(!response.ok)throw new Error();products=(await response.json()).products;
     const bloom=products.find(p=>p.id==='bloom-club'),book=products.find(p=>p.id==='nmt-book');
-    if(bloom){const el=document.querySelector('.bloom-club .club-price');if(el)el.textContent=money(bloom)+' за один календарний місяць';const note=document.querySelector('.bloom-club .promo-note');if(note)note.textContent='Залиш дійсний контакт і сплати '+money(bloom)+' за один календарний місяць. Банк підтвердить оплату автоматично, після цього менеджер додасть тебе до каналу.';}
+    if(bloom){const duration=bloom.durationDays===30?'30 днів':'один календарний місяць';const el=document.querySelector('.bloom-club .club-price');if(el)el.textContent=money(bloom)+' за '+duration;const note=document.querySelector('.bloom-club .promo-note');if(note)note.textContent='Залиш дійсний контакт і сплати '+money(bloom)+' за '+duration+'. Банк підтвердить оплату автоматично.';}
     if(book){document.querySelectorAll('#book .promo-price').forEach(el=>el.textContent=money(book));const caption=document.querySelector('#book figcaption');if(caption)caption.textContent='Паперовий збірник · '+money(book);}
   }).catch(()=>{products=[];});
   async function open(productId){
@@ -35,7 +35,7 @@
     if(!product){error.textContent='Онлайн-оплата тимчасово недоступна. Звернися до менеджера в Telegram.';return;}
     if(selected?.id!==productId){order=null;key=null;panel.hidden=true;form.hidden=false;dialog.querySelector('.subscription-warning').hidden=false;}
     selected=product;heading.textContent=product.name;price.textContent=money(product);shipping.hidden=product.kind!=='physical';error.textContent='';submit.disabled=false;
-    warning.innerHTML=product.kind==='physical'?'<strong>Перевір контакт і дані доставки.</strong><p>Менеджер зв’яжеться з тобою для відправлення книги. Вкажи свій Telegram або телефон чи email, за яким можна отримати відповідь.</p>':bloomWarning;
+    warning.innerHTML=product.kind==='physical'?'<strong>Перевір контакт і дані доставки.</strong><p>Менеджер зв’яжеться з тобою для відправлення книги. Вкажи свій Telegram або телефон чи email, за яким можна отримати відповідь.</p>':product.durationDays===30?'<strong>Доступ на 30 днів.</strong><p>Після підтвердження оплати відкрий сторінку замовлення та натисни «Активувати доступ у Telegram». Бот прив’яже покупку до твого акаунта й надасть персональне запрошення. Нік Telegram використовується лише як контакт.</p>':bloomWarning;
     confirmation.textContent=product.kind==='physical'?'Я перевірив/-ла контакт і дані доставки: зі мною можна зв’язатися для відправлення книги.':bloomConfirmation;
     dialog.querySelector('.eyebrow').textContent=product.kind==='physical'?'Твоя покупка':'Bloom Club by KA';
   }

@@ -1,3 +1,20 @@
 # Example only. Never commit actual secrets or use a production token in local mock tests.
 MONOBANK_API_TOKEN=
 ORDER_TOKEN_SECRET=
+# The SAME existing bot, not a new BotFather registration.
+BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+APPS_SCRIPT_URL=
+API_SECRET=
+# Configure non-secret values in wrangler vars, or locally here.
+ACADEMY_ENABLED=false
+BOT_USERNAME=
+ADMIN_CHAT_IDS=
+BLOOM_CHANNEL_ID=
+LIFETIME_TELEGRAM_IDS=
+SUPPORT_URL=https://t.me/kolisnyk_academy
+# Optional information page; never a bank checkout link in Telegram.
+BLOOM_INFO_URL=
+
+# Keep removals disabled until existing paid terms are reconciled.
+ACCESS_ENFORCEMENT_ENABLED=false

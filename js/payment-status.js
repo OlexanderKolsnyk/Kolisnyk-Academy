@@ -36,7 +36,13 @@
       const state=states[result.status]||['Виникла технічна помилка','Спробуй перевірити статус пізніше.'];
       $('payment-title').textContent=state[0];$('payment-description').textContent=state[1];
       if(result.refund && result.status==='success') { $('payment-title').textContent='Є повернення коштів'; $('payment-description').textContent='Для уточнення суми та доступу звернися до менеджера.'; }
-      $('payment-details').hidden=false;$('payment-order').textContent=orderId;$('payment-date').textContent=format(result.paidAt);$('payment-until').textContent=format(result.accessUntil);
+      $('payment-details').hidden=false;$('payment-order').textContent=orderId;$('payment-date').textContent=format(result.paidAt);$('payment-until').textContent=result.subscriptionUntil==='lifetime'?'Довічний доступ':format(result.subscriptionUntil||result.accessUntil);
+      let claim=document.getElementById('bloom-claim');
+      if(result.bloomClaimUrl && /^https:\/\/t\.me\/[A-Za-z0-9_]+\?start=claim_[A-Za-z0-9_-]{32}$/.test(result.bloomClaimUrl)) {
+        if(!claim){claim=document.createElement('a');claim.id='bloom-claim';claim.className='button button-primary';claim.referrerPolicy='no-referrer';claim.rel='noopener noreferrer';claim.dataset.privateLink='true';$('payment-details').after(claim);}
+        claim.href=result.bloomClaimUrl;claim.textContent='Активувати доступ у Telegram';claim.hidden=false;
+        $('payment-description').textContent='Банк підтвердив оплату. Відкрий бота цією кнопкою, щоб прив’язати покупку до свого Telegram ID та отримати доступ. Посилання персональне — не пересилай його.';
+      } else if(claim){claim.hidden=true;claim.removeAttribute('href');}
       if(['initializing','created','processing','hold'].includes(result.status) && Date.now()-started<900000 && !document.hidden)timer=setTimeout(check,5000);
     } catch {
       $('payment-title').textContent='Не вдалося перевірити статус';$('payment-description').textContent='Це не означає, що оплата не пройшла. Не оплачуй повторно; перевір ще раз або звернися до менеджера.';

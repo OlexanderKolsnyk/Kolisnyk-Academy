@@ -14,7 +14,8 @@
     "PAYMENTS_ENABLED": "false",
     "ALLOWED_ORIGINS": "http://127.0.0.1:8766,http://localhost:8766",
     "FRONTEND_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
-    "PUBLIC_API_URL": "https://configure-worker-first.invalid"
+    "PUBLIC_API_URL": "https://configure-worker-first.invalid",
+    "ACADEMY_ENABLED": "false"
   },
   "d1_databases": [
     {
@@ -31,7 +32,12 @@
         "PAYMENTS_ENABLED": "true",
         "ALLOWED_ORIGINS": "https://kolisnyk-payments-staging.4vyhoda4.workers.dev,http://127.0.0.1:8766,http://localhost:8766",
         "FRONTEND_URL": "https://kolisnyk-payments-staging.4vyhoda4.workers.dev/",
-        "PUBLIC_API_URL": "https://kolisnyk-payments-staging.4vyhoda4.workers.dev"
+        "PUBLIC_API_URL": "https://kolisnyk-payments-staging.4vyhoda4.workers.dev",
+        "ACADEMY_ENABLED": "true",
+        "BOT_USERNAME": "Kolisnyk_academy_bot",
+        "ADMIN_CHAT_IDS": "8382095972,8313825231",
+        "BLOOM_INFO_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
+        "ACCESS_ENFORCEMENT_ENABLED": "false"
       },
       "d1_databases": [
         {
@@ -43,7 +49,7 @@
       ],
       "triggers": {
         "crons": [
-          "*/5 * * * *"
+          "* * * * *"
         ]
       },
       "assets": {
@@ -53,6 +59,31 @@
           "/api/*"
         ],
         "binding": "ASSETS"
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "ACADEMY_COORDINATOR",
+            "class_name": "AcademyCoordinator"
+          }
+        ]
+      },
+      "queues": {
+        "producers": [
+          {
+            "binding": "ACADEMY_QUEUE",
+            "queue": "kolisnyk-academy-staging"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "kolisnyk-academy-staging",
+            "max_batch_size": 1,
+            "max_batch_timeout": 1,
+            "max_concurrency": 1,
+            "max_retries": 5
+          }
+        ]
       }
     },
     "production": {
@@ -62,7 +93,14 @@
         "ALLOWED_ORIGINS": "https://olexanderkolsnyk.github.io",
         "FRONTEND_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
         "PUBLIC_API_URL": "https://kolisnyk-payments.4vyhoda4.workers.dev",
-        "SHEETS_SYNC_URL": "https://script.google.com/macros/s/AKfycbw4sVRam4j1jR6TAq7AgqKHczS7NFXvvdI6iFjin1Pu0gS0E5HSGZ_4VHiGMeetojlIUA/exec"
+        "SHEETS_SYNC_URL": "https://script.google.com/macros/s/AKfycbw4sVRam4j1jR6TAq7AgqKHczS7NFXvvdI6iFjin1Pu0gS0E5HSGZ_4VHiGMeetojlIUA/exec",
+        "ACADEMY_ENABLED": "true",
+        "BLOOM_CHANNEL_ID": "-1005649318010",
+        "LIFETIME_TELEGRAM_IDS": "8313825231,388355264,8382095972",
+        "ADMIN_CHAT_IDS": "8382095972,8313825231",
+        "BLOOM_INFO_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
+        "BOT_USERNAME": "Kolisnyk_academy_bot",
+        "ACCESS_ENFORCEMENT_ENABLED": "false"
       },
       "d1_databases": [
         {
@@ -74,9 +112,50 @@
       ],
       "triggers": {
         "crons": [
-          "*/5 * * * *"
+          "* * * * *"
+        ]
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "ACADEMY_COORDINATOR",
+            "class_name": "AcademyCoordinator"
+          }
+        ]
+      },
+      "queues": {
+        "producers": [
+          {
+            "binding": "ACADEMY_QUEUE",
+            "queue": "kolisnyk-academy-production"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "kolisnyk-academy-production",
+            "max_batch_size": 1,
+            "max_batch_timeout": 1,
+            "max_concurrency": 1,
+            "max_retries": 5
+          }
         ]
       }
     }
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ACADEMY_COORDINATOR",
+        "class_name": "AcademyCoordinator"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-academy-coordinator",
+      "new_sqlite_classes": [
+        "AcademyCoordinator"
+      ]
+    }
+  ]
 }

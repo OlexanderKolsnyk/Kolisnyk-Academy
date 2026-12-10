@@ -8,6 +8,13 @@ export function syncProjection(order) {
     modifiedMs:order.modified_ms,refund:order.status==='reversed'||(order.status==='success'&&order.final_amount!==null&&order.final_amount<order.expected_amount)};
 }
 export async function processOutbox(env) {
+  if(env.ACADEMY_ENABLED==='true') {
+    await env.DB.prepare(`UPDATE fulfillment_jobs SET status='done',updated_at=? WHERE kind IN('grant_access','revoke_or_review')
+      AND status IN('pending','retry','manual_required') AND EXISTS(
+       SELECT 1 FROM orders o JOIN payments p ON p.order_id=o.id JOIN ka_order_links l ON l.order_id=o.id
+       WHERE o.id=fulfillment_jobs.order_id AND l.telegram_id IS NOT NULL AND
+        ((kind='grant_access' AND o.fulfillment_status='fulfilled') OR (kind='revoke_or_review' AND (p.status='reversed' OR (p.status='success' AND p.final_amount=0)))))`).bind(nowISO()).run();
+  }
   // Grant/revoke adapters deliberately remain manual until a real Telegram integration is configured.
   await env.DB.prepare("UPDATE fulfillment_jobs SET status='manual_required',updated_at=? WHERE status='pending' AND kind IN ('grant_access','revoke_or_review')").bind(nowISO()).run();
   if (!env.SHEETS_SYNC_URL) return;
