@@ -93,3 +93,18 @@ body { font-size: 16px; }
 #subscription-report-status, #subscription-saved { font-weight: 700; }
 .subscription-dialog .dialog-close { position: sticky; top: 0; float: right; z-index: 2; margin-top: -44px; margin-right: -6px; background: white; box-shadow: var(--shadow-sm); }
 #subscription-saved { overflow-wrap: anywhere; }
+
+.lead-promise {
+  align-items: center;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #e4f5ff;
+}
+.lead-promise:hover { background: #fff; }
+.lead-promise:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+.lead-promise > span { background: #087ab5; color: white; }
+.lead-promise p { color: #34546a; line-height: 1.5; }
+.lead-promise strong { color: #064977; font-size: 1.06rem; }
+.lead-promise p { font-size: 1rem; font-weight: 600; color: #064977; }
