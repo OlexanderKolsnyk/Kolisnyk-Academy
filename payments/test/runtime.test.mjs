@@ -19,7 +19,7 @@ test('real workerd + D1: create -> signed webhook -> authenticated success, with
  const keys=generateKeyPairSync('ec',{namedCurve:'prime256v1'});let invoice=null;
  const mf=new Miniflare(convertV4MiniflareOptions({modules:true,scriptPath:fileURLToPath(new URL('../.wrangler/build/index.js',import.meta.url)),
    compatibilityDate:'2026-12-09',compatibilityFlags:['nodejs_compat'],d1Databases:{DB:'test-runtime-db'},
-   bindings:{ORDER_TOKEN_SECRET:'runtime-test-secret-at-least-32-characters',MONOBANK_API_TOKEN:'mock-never-real',PAYMENTS_ENABLED:'true',
+   bindings:{FIELD_ENCRYPTION:'true',CUSTOMER_DATA_KEY:Buffer.alloc(32,1).toString('base64'),ORDER_TOKEN_SECRET:'runtime-test-secret-at-least-32-characters',MONOBANK_API_TOKEN:'mock-never-real',PAYMENTS_ENABLED:'true',
      ALLOWED_ORIGINS:'https://olexanderkolsnyk.github.io',FRONTEND_URL:'https://olexanderkolsnyk.github.io/Kolisnyk-Academy/',PUBLIC_API_URL:'https://api.test'},
    outboundService:async request=>{
      assert.equal(new URL(request.url).hostname,'api.monobank.ua');assert.equal(request.headers.get('X-Token'),'mock-never-real');

@@ -93,7 +93,7 @@ const paymentWorker = {
         const token=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
         if(!token || !safeEqual(token,syncTokenFor(env,syncMatch[1])))throw new HttpError(404,'order_not_found');
         const order=await getOrder(env,syncMatch[1]);if(!order)throw new HttpError(404,'order_not_found');
-        return json({ok:true,...syncProjection(reveal(env,order))});
+        return json({ok:true,...syncProjection(await reveal(env,order))});
       }
       if (path === '/api/products' && request.method === 'GET') {
         await rateLimit(request,env,'products',60,60000);

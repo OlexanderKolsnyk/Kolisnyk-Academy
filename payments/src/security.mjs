@@ -1,4 +1,4 @@
-import { createHmac, randomUUID, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
+import { createHmac, randomUUID, randomBytes } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { HttpError, hash, safeEqual, json, parseJSON, readBytes } from './common.mjs';
 
@@ -79,31 +79,34 @@ const columns = ['customer_name','customer_email','customer_phone','customer_tel
 function dataKey(env) {
   const key = Buffer.from(env.CUSTOMER_DATA_KEY || '', 'base64');
   if (key.length !== 32) throw new HttpError(503,'missing_data_key');
-  return key;
+  return crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt','decrypt']);
 }
 
-export function seal(env, id, values) {
+export async function seal(env, id, values) {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', dataKey(env), iv);
-  cipher.setAAD(Buffer.from(id));
-  const encrypted = Buffer.concat([cipher.update(JSON.stringify(values)),cipher.final()]);
-  return 'ka1:' + Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64');
+  const cipher = await crypto.subtle.encrypt(
+    {name:'AES-GCM', iv, additionalData:Buffer.from(id)}, await dataKey(env), Buffer.from(JSON.stringify(values))
+  );
+  const bytes = Buffer.from(cipher);
+  return 'ka1:' + Buffer.concat([iv,bytes.subarray(-16),bytes.subarray(0,-16)]).toString('base64');
 }
 
-export function reveal(env, order) {
+export async function reveal(env, order) {
   if (!order.customer_name?.startsWith('ka1:') || order.customer_email !== null) return order;
   const bytes = Buffer.from(order.customer_name.slice(4), 'base64');
-  const cipher = createDecipheriv('aes-256-gcm', dataKey(env), bytes.subarray(0,12));
-  cipher.setAAD(Buffer.from(order.id));
-  cipher.setAuthTag(bytes.subarray(12,28));
-  const values = JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString());
+  const clear = await crypto.subtle.decrypt(
+    {name:'AES-GCM', iv:bytes.subarray(0,12), additionalData:Buffer.from(order.id)},
+    await dataKey(env), Buffer.concat([bytes.subarray(28),bytes.subarray(12,28)])
+  );
+  const values = JSON.parse(Buffer.from(clear).toString());
   return {...order, ...Object.fromEntries(columns.map((name,i) => [name, values[i]]))};
 }
 
 export async function protectOlderOrders(env) {
   const rows = await env.DB.prepare("SELECT * FROM orders WHERE customer_email IS NOT NULL OR substr(customer_name,1,4) <> 'ka1:' LIMIT 25").all();
   if (!rows.results.length) return;
-  await env.DB.batch(rows.results.map(row => env.DB.prepare(`UPDATE orders SET customer_name=?,
+  const updates = await Promise.all(rows.results.map(async row => env.DB.prepare(`UPDATE orders SET customer_name=?,
     customer_email=NULL,customer_phone=NULL,customer_telegram=NULL,delivery_json=NULL
-    WHERE id=? AND customer_name=?`).bind(seal(env,row.id,columns.map(key=>row[key])),row.id,row.customer_name)));
+    WHERE id=? AND customer_name=?`).bind(await seal(env,row.id,columns.map(key=>row[key])),row.id,row.customer_name)));
+  await env.DB.batch(updates);
 }

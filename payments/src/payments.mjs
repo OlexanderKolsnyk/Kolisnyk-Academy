@@ -19,7 +19,7 @@ export async function createPayment(env, input, idempotencyKey) {
   const requestHash = hash(JSON.stringify({ product: product.id, customer }));
   const id = randomUUID(), token = tokenFor(env, id), now = nowISO();
   const values = [customer.name,customer.email,customer.phone,customer.telegram,customer.delivery ? JSON.stringify(customer.delivery) : null];
-  const stored = env.FIELD_ENCRYPTION === 'true' ? [seal(env,id,values),null,null,null,null] : values;
+  const stored = env.FIELD_ENCRYPTION === 'true' ? [await seal(env,id,values),null,null,null,null] : values;
   // Insert both records in one transaction before contacting the bank. Only the winning insert calls invoice/create.
   const inserted = await env.DB.batch([
     env.DB.prepare(`INSERT INTO orders(id,idempotency_key,request_hash,access_token_hash,product_id,product_name,

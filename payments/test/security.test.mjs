@@ -44,10 +44,10 @@ test('only the matching Apps Script payload can redeem a receipt, once',async t=
 test('contacts are authenticated per order and old records are migrated once',async t=>{
   const env=fixture(t);
   const values=['Name','example@test.org','','',null];
-  const encrypted=seal(env,'one',values);
+  const encrypted=await seal(env,'one',values);
   const stored={id:'one',customer_name:encrypted,customer_email:null};
-  assert.equal(reveal(env,stored).customer_email,values[1]);
-  assert.throws(()=>reveal(env,{...stored,id:'two'}));
+  assert.equal((await reveal(env,stored)).customer_email,values[1]);
+  await assert.rejects(()=>reveal(env,{...stored,id:'two'}));
   env.DB.sqlite.exec(`INSERT INTO orders(id,idempotency_key,request_hash,access_token_hash,product_id,product_name,
     customer_name,customer_email,expected_amount,currency,created_at,updated_at)
     VALUES('one','key','hash','token','bloom-club','test','Name','example@test.org',19900,980,'today','today')`);
@@ -55,7 +55,7 @@ test('contacts are authenticated per order and old records are migrated once',as
   await protectOlderOrders(env);
   const migrated=read();
   assert.equal(migrated.customer_email,null);
-  assert.equal(reveal(env,migrated).customer_email,values[1]);
+  assert.equal((await reveal(env,migrated)).customer_email,values[1]);
   await protectOlderOrders(env);
   assert.equal(read().customer_name,migrated.customer_name);
 });
