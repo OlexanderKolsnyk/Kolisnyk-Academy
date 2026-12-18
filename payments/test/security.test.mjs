@@ -65,6 +65,14 @@ test('Sheets treats formulas as text and rejects unverified requests and invalid
   for (const file of ['Code','Forms']) vm.runInNewContext(readFileSync(new URL('../../apps-script/'+file+'.gs',import.meta.url),'utf8'),context);
   assert.equal(context.safeCell_(' =1'),"' =1");
   assert.throws(()=>context.verifiedForm_({type:'lead'}));
+  assert.throws(()=>context.verifiedForm_({type:'lead',site:'pnmt'}));
+  const cache = new Map();
+  context.CacheService = {getScriptCache:()=>({get:key=>cache.get(key),put:(key,value)=>cache.set(key,value)})};
+  context.LockService = {getScriptLock:()=>({waitLock(){},releaseLock(){}})};
+  context.Date = {now:()=>1000};
+  const event = {type:'analytics',site:'pnmt',event:'page_view',session_id:'session-123',details:{}};
+  for (let i=0;i<60;i++) assert.equal(context.verifiedForm_(event).site,'pnmt');
+  assert.throws(()=>context.verifiedForm_(event),/Too many events/);
   assert.throws(()=>context.voiceBlob_({audioBase64:'AAAA',audioMimeType:'audio/webm'}));
   assert.throws(()=>context.voiceBlob_({audioBase64:'A'.repeat(16777220),audioMimeType:'audio/webm'}));
 });

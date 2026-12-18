@@ -1,4 +1,24 @@
 function verifiedForm_(envelope) {
+  // PNMT still sends public telemetry directly to this shared web app.
+  if (envelope.type === 'analytics' && envelope.site === 'pnmt') {
+    var telemetry = validateForm_(envelope, JSON.stringify(envelope).length, 'pnmt');
+    if (typeof telemetry.session_id !== 'string' || !/^[a-zA-Z0-9_-]{8,100}$/.test(telemetry.session_id)) throw Error('Invalid session');
+    var cache = CacheService.getScriptCache();
+    var key = 'pnmt-events:' + Math.floor(Date.now() / 60000);
+    var sessionKey = key + ':' + telemetry.session_id;
+    var lock = LockService.getScriptLock();
+    lock.waitLock(3000);
+    try {
+      var total = Number(cache.get(key) || 0);
+      var count = Number(cache.get(sessionKey) || 0);
+      if (total >= 600 || count >= 60) throw Error('Too many events');
+      cache.put(key, String(total + 1), 120);
+      cache.put(sessionKey, String(count + 1), 120);
+    } finally {
+      lock.releaseLock();
+    }
+    return telemetry;
+  }
   if (typeof envelope.payload !== 'string' || envelope.payload.length > 16850000 ||
       typeof envelope.receipt !== 'string' || !/^[a-f0-9]{64}$/.test(envelope.receipt)) throw Error('Invalid envelope');
   var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, envelope.payload, Utilities.Charset.UTF_8)
@@ -7,7 +27,10 @@ function verifiedForm_(envelope) {
     method:'post', contentType:'application/json', payload:JSON.stringify({receipt:envelope.receipt,digest:digest})
   });
   if (JSON.parse(response.getContentText()).ok !== true) throw Error('Invalid receipt');
-  var data = JSON.parse(envelope.payload);
+  return validateForm_(JSON.parse(envelope.payload), envelope.payload.length, 'kolisnyk_academy');
+}
+
+function validateForm_(data, length, site) {
   if (data.type !== 'lead' && data.type !== 'analytics') throw Error('Invalid type');
   Object.keys(data).forEach(function(key) {
     if (key === 'audioBase64' || key === 'details' || data[key] == null) return;
@@ -15,9 +38,9 @@ function verifiedForm_(envelope) {
         String(data[key]).length > (key === 'message' ? 12000 : 2048)) throw Error('Invalid field');
   });
   if (data.type === 'analytics') {
-    if (envelope.payload.length > 16384 || typeof data.event !== 'string' || !/^[a-zA-Z0-9_ -]{1,80}$/.test(data.event)) throw Error('Invalid event');
+    if (length > 16384 || typeof data.event !== 'string' || !/^[a-zA-Z0-9_ -]{1,80}$/.test(data.event)) throw Error('Invalid event');
     if (!data.details || typeof data.details !== 'object' || Array.isArray(data.details)) throw Error('Invalid details');
-    data.site = 'kolisnyk_academy';
+    data.site = site;
   } else {
     if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 120 ||
         typeof data.contact !== 'string' || !data.contact.trim() || data.contact.length > 160 ||
