@@ -17,7 +17,7 @@ function writeToFirstEmptyRow_(sheet, values) {
   lock.waitLock(30000);
   try {
     var targetRow = firstEmptyRow_(sheet, values.length);
-    sheet.getRange(targetRow, 1, 1, values.length).setValues([values]);
+    sheet.getRange(targetRow, 1, 1, values.length).setValues([values.map(safeCell_)]);
     SpreadsheetApp.flush();
     return targetRow;
   } finally {
@@ -29,10 +29,11 @@ function doPost(e) {
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
 
   try {
+    if (e.postData.contents.length > 16900000) throw Error("Request too large");
     var data = JSON.parse(e.postData.contents);
     if (data.type === "payment_sync") return kaSyncMonobankPayment_(data);
 
-    if (data.type === "subscription") return saveBloomSubscription_(data);
+    data = verifiedForm_(data);
 
     if (data.type === "lead") {
       var leadSheet = spreadsheet.getSheetByName("Leads");
@@ -41,19 +42,12 @@ function doPost(e) {
 
       var finalMessage = data.message || "";
       if (data.audioBase64) {
-        var decodedAudio = Utilities.base64Decode(data.audioBase64);
-        var blob = Utilities.newBlob(
-          decodedAudio,
-          data.audioMimeType || "audio/webm",
-          "Voice_" + (data.name || "lead") + "_" + new Date().getTime() + ".webm"
-        );
-        var file = DriveApp.createFile(blob);
-        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        var file = DriveApp.createFile(voiceBlob_(data));
         finalMessage += (finalMessage ? "\n\n" : "") + "🎤 Аудіозапис: " + file.getUrl();
       }
 
       var submittedAt = data.timestamp || new Date().toISOString();
-      var targetRow = writeToFirstEmptyRow_(leadSheet, [
+      writeToFirstEmptyRow_(leadSheet, [
         submittedAt,
         data.name || "",
         data.contact || "",
@@ -78,7 +72,7 @@ function doPost(e) {
         data.session_id || ""
       ]);
 
-      return ContentService.createTextOutput(JSON.stringify({ ok: true, row: targetRow }))
+      return ContentService.createTextOutput(JSON.stringify({ ok: true }))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -111,7 +105,7 @@ function doPost(e) {
 
     throw new Error("Unsupported request type");
   } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: error.message }))
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "invalid_request" }))
       .setMimeType(ContentService.MimeType.JSON);
   }
 }
@@ -167,7 +161,7 @@ function updateAnalyticsWeekly_(spreadsheet, data, details) {
     }
     var targetRow = firstEmptyRow_(sheet, headers.length);
     sheet.getRange(targetRow, 1, 1, headers.length).setValues([[
-      weekKey, site, eventName, control, 1, new Date()
+      safeCell_(weekKey), safeCell_(site), safeCell_(eventName), safeCell_(control), 1, new Date()
     ]]);
   } finally {
     lock.releaseLock();
@@ -175,52 +169,6 @@ function updateAnalyticsWeekly_(spreadsheet, data, details) {
 }
 
 
-// Bloom Club payments are verified by a manager, never by the browser.
-function saveBloomSubscription_(data) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Підписка');
-  if (!sheet) throw new Error('Subscription sheet is not configured');
-  var id = String(data.request_id || '');
-  if (!/^bloom-[a-zA-Z0-9-]{8,80}$/.test(id)) throw new Error('Invalid request ID');
-  var action = String(data.action || '');
-  if (['register','report_payment'].indexOf(action) < 0) throw new Error('Invalid action');
-  var name = String(data.name || '').trim().slice(0,120);
-  var telegram = String(data.telegram || '').trim();
-  var contact = String(data.contact || '').trim().slice(0,160);
-  var validTelegram = /^@[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(telegram);
-  var validContact = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) || /^\+?\d[\d\s()-]{8,22}$/.test(contact);
-  if (name.length < 2 || (!validTelegram && !validContact) || (telegram && !validTelegram)) throw new Error('Please provide a valid contact');
-  var literal = function(value) { return "'" + String(value || ''); };
-  var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    var last = sheet.getLastRow();
-    var found = last > 1 ? sheet.getRange(2,2,last-1,1).createTextFinder(id).matchEntireCell(true).findNext() : null;
-    var row = found ? found.getRow() : 0;
-    var now = new Date();
-    if (!row) {
-      if (action !== 'register') throw new Error('Register before reporting payment');
-      row = firstEmptyRow_(sheet,14);
-      sheet.getRange(row,1,1,14).setValues([[now,id,literal(name),literal(telegram),literal(contact),199,'Очікує оплати','','','','https://pay.mbnk.biz/8MUDiQb1R5fK','',literal(String(data.source || '').slice(0,500)),now]]);
-      sheet.getRange(row,9).setFormula('=IF(H'+row+'="";"";EDATE(H'+row+';1)+MOD(H'+row+';1))');
-      [1,8,9,10,14].forEach(function(column) {sheet.getRange(row,column).setNumberFormat('dd.MM.yyyy HH:mm');});
-    } else if (action === 'report_payment') {
-      var status = String(sheet.getRange(row,7).getValue());
-      if (status === 'Очікує оплати') sheet.getRange(row,7).setValue('Клієнт повідомив про оплату');
-      if (!sheet.getRange(row,10).getValue()) sheet.getRange(row,10).setValue(now);
-      sheet.getRange(row,14).setValue(now);
-    } else if (!sheet.getRange(row,8).getValue()) {
-      sheet.getRange(row,3,1,3).setValues([[literal(name),literal(telegram),literal(contact)]]);
-      sheet.getRange(row,14).setValue(now);
-    }
-    SpreadsheetApp.flush();
-    return ContentService.createTextOutput(JSON.stringify({ok:true,request_id:id,row:row,payment_status:sheet.getRange(row,7).getValue()})).setMimeType(ContentService.MimeType.JSON);
-  } finally { lock.releaseLock(); }
-}
-
-
-// Add this file to the EXISTING bound Apps Script. Add inside doPost's existing try block:
-// if (data.type === 'payment_sync') return kaSyncMonobankPayment_(data);
-// No shared secret or bank token is stored in Apps Script. Read authoritative data from our fixed Worker.
 function kaSyncMonobankPayment_(envelope) {
   if(typeof envelope.orderId!=='string'||!/^[a-f0-9-]{36}$/.test(envelope.orderId)||typeof envelope.syncToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(envelope.syncToken))throw new Error('Invalid payment sync request');
   var verified=UrlFetchApp.fetch('https://kolisnyk-payments.4vyhoda4.workers.dev/api/payments/sync/'+envelope.orderId,
@@ -257,7 +205,7 @@ function kaSyncMonobankPayment_(envelope) {
       old[10]||'',note,'Cloudflare / monobank',new Date(data.updatedAt),literal(data.invoiceId),data.modifiedMs,literal(data.productId),literal(data.delivery?[data.delivery.city,data.delivery.branch].join(', '):'')]]);
     [1,8,9,10,14].forEach(function(c){sheet.getRange(row,c).setNumberFormat('dd.MM.yyyy HH:mm');});
     SpreadsheetApp.flush();
-    return ContentService.createTextOutput(JSON.stringify({ok:true,orderId:data.orderId,row:row})).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({ok:true,orderId:data.orderId})).setMimeType(ContentService.MimeType.JSON);
   } finally {lock.releaseLock();}
 }
 

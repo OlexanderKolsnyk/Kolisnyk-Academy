@@ -1,3 +1,4 @@
+import { checkProof, forms, protectOlderOrders, reveal } from './security.mjs';
 import { HttpError, hash, safeEqual, syncTokenFor, json, readBytes, parseJSON } from './common.mjs';
 import { verifyWebhook } from './mono.mjs';
 import { createPayment, applyBankEvent, getOrder, scheduledReconcile } from './payments.mjs';
@@ -54,7 +55,8 @@ const paymentWorker = {
   async fetch(request,env,ctx) {
     const path = new URL(request.url).pathname;
     if(path.startsWith('/internal/'))return json({ok:false,error:'not_found'},404);
-    if(env.ACADEMY_ENABLED==='true' && !env.ACADEMY_COORDINATED) {
+    if (new URL(request.url).protocol !== 'https:' && !['localhost','127.0.0.1'].includes(new URL(request.url).hostname)) return json({ok:false},403);
+    if(!path.startsWith('/api/forms/') && env.ACADEMY_ENABLED==='true' && !env.ACADEMY_COORDINATED) {
       // Reject unauthenticated Telegram traffic before it can occupy the shared gate.
       if(path==='/telegram' && (!env.TELEGRAM_WEBHOOK_SECRET || !safeEqual(request.headers.get('X-Telegram-Bot-Api-Secret-Token')||'',env.TELEGRAM_WEBHOOK_SECRET)))return json({ok:false,error:'invalid_telegram_secret'},401);
       if(path==='/api/health' && request.method==='GET')return json({ok:true,enabled:env.PAYMENTS_ENABLED==='true',academyEnabled:true});
@@ -73,6 +75,7 @@ const paymentWorker = {
         return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'GET,POST,OPTIONS',
           'Access-Control-Allow-Headers':'Content-Type,Authorization,Idempotency-Key','Access-Control-Max-Age':'600'}});
       }
+      if (path.startsWith('/api/forms/')) return await forms(request,env,path,cors);
       if (path === '/api/payments/webhook' && request.method === 'POST') {
         configured(env);
         const bytes = await readBytes(request,16384);
@@ -90,7 +93,7 @@ const paymentWorker = {
         const token=request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
         if(!token || !safeEqual(token,syncTokenFor(env,syncMatch[1])))throw new HttpError(404,'order_not_found');
         const order=await getOrder(env,syncMatch[1]);if(!order)throw new HttpError(404,'order_not_found');
-        return json({ok:true,...syncProjection(order)});
+        return json({ok:true,...syncProjection(await reveal(env,order))});
       }
       if (path === '/api/products' && request.method === 'GET') {
         await rateLimit(request,env,'products',60,60000);
@@ -104,6 +107,8 @@ const paymentWorker = {
         if (!(request.headers.get('content-type') || '').startsWith('application/json')) throw new HttpError(415,'json_required');
         const input = parseJSON(await readBytes(request,8192));
         if (!input || typeof input!=='object' || Array.isArray(input)) throw new HttpError(400,'invalid_order');
+        if (env.BROWSER_CHECK === 'true') await checkProof(env,request,input.proof);
+        delete input.proof;
         const created = await createPayment(env,input,request.headers.get('Idempotency-Key'));
         syncSoon(env,ctx);
         return json(created,created.pageUrl ? 200 : 202,cors);
@@ -135,6 +140,7 @@ const paymentWorker = {
     }
   },
   async scheduled(controller,env,ctx) {
+    if (env.FIELD_ENCRYPTION === 'true') ctx.waitUntil(protectOlderOrders(env));
     if(env.ACADEMY_ENABLED==='true') {
       if(!env.ACADEMY_COORDINATOR)throw new Error('academy_coordinator_not_configured');
       const coordinator=env.ACADEMY_COORDINATOR.getByName('academy');

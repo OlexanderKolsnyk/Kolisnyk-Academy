@@ -1,5 +1,6 @@
 # Example only. Never commit actual secrets or use a production token in local mock tests.
 MONOBANK_API_TOKEN=
+CUSTOMER_DATA_KEY=
 ORDER_TOKEN_SECRET=
 # The SAME existing bot, not a new BotFather registration.
 BOT_TOKEN=
