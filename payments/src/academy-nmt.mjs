@@ -1,3 +1,4 @@
+import { countAttempt } from './security.mjs';
 import { HttpError, hash } from './common.mjs';
 import { PUBLISHED_TEXTS, NMT_SCALES } from './nmt-data.mjs';
 import { one, run, setting, audit, enqueue } from './academy-store.mjs';
@@ -79,7 +80,7 @@ export async function handleNmt(env,c,action,user) {
   }
   if(action==='credentials') {
     const data=(await apps(env,'get_credentials',{telegram_id:c.uid})).credentials;
-    return show(env,c,data?`🔐 <b>Ваші дані для входу</b>\nУчасник: ${escape(data.Name)}\nЛогін: <code>${escape(data.Login)}</code>\nПароль: <code>${escape(data.Password)}</code>\nСтатус: ${escape(data.AccessStatus||'—')}`:'Не вдалося знайти облікові дані. Прив’яжіть реєстрацію або зверніться до підтримки.',[[b('🔗 Прив’язати реєстрацію','nmt_link')],...back('menu_test')]);
+    return show(env,c,data?`🔐 <b>Ваші дані для входу</b>\nУчасник: ${escape(data.Name)}\nЛогін: <code>${escape(data.Login)}</code>\nСтатус: ${escape(data.AccessStatus||'—')}`:'Не вдалося знайти облікові дані. Прив’яжіть реєстрацію або зверніться до підтримки.',[[b('🔗 Прив’язати реєстрацію','nmt_link')],...back('menu_test')]);
   }
   if(action==='my_results') {
     const raw=(await apps(env,'get_results',{telegram_id:c.uid})).results||{};
@@ -144,6 +145,12 @@ export async function handleLinkMessage(env,c,message,state) {
   if(state.step==='await_password') {
     // Never persist this update or its body. Neither telemetry nor audit contains passwords.
     try { await telegram(env,'deleteMessage',{chat_id:c.uid,message_id:message.message_id}); } catch(error) { if(error.code!==400)throw error; }
+    const attempts = await countAttempt(env,'pnmt-user',c.uid,900000);
+    const accountAttempts = await countAttempt(env,'pnmt-login',state.login.toLowerCase(),900000);
+    if (attempts > 5 || accountAttempts > 10 || text.length > 256) {
+      await clearSession(env,c.uid);
+      return send(env,c.uid,'Забагато спроб. Повторіть через 15 хвилин.',back('menu_test'));
+    }
     const result=await apps(env,'link_by_credentials',{telegram_id:c.uid,username:user.username||'',full_name:[user.first_name,user.last_name].filter(Boolean).join(' '),login:state.login,password:text});
     if(result.linked) {
       await clearSession(env,c.uid);

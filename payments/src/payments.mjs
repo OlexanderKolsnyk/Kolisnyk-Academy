@@ -1,3 +1,4 @@
+import { seal } from './security.mjs';
 import { randomUUID } from 'node:crypto';
 import { HttpError, hash, tokenFor, nowISO, validateCustomer, addKyivMonths } from './common.mjs';
 import { monoRequest, invoiceRequest } from './mono.mjs';
@@ -10,18 +11,21 @@ export async function getOrder(env, id) {
 }
 export async function createPayment(env, input, idempotencyKey) {
   if (!/^[a-zA-Z0-9_-]{16,100}$/.test(idempotencyKey || '')) throw new HttpError(400, 'idempotency_key_required');
+  if (typeof input.product_id !== 'string' || Object.keys(input).some(key => !['product_id','customer','amount','price','currency'].includes(key))) throw new HttpError(400,'invalid_field');
   const product = await env.DB.prepare('SELECT * FROM products WHERE id=? AND enabled=1').bind(input.product_id || '').first();
   if (!product) throw new HttpError(404, 'product_unavailable');
   if ('amount' in input || 'currency' in input || 'price' in input) throw new HttpError(400, 'client_price_not_allowed');
   const customer = validateCustomer(input.customer, product);
   const requestHash = hash(JSON.stringify({ product: product.id, customer }));
   const id = randomUUID(), token = tokenFor(env, id), now = nowISO();
+  const values = [customer.name,customer.email,customer.phone,customer.telegram,customer.delivery ? JSON.stringify(customer.delivery) : null];
+  const stored = env.FIELD_ENCRYPTION === 'true' ? [seal(env,id,values),null,null,null,null] : values;
   // Insert both records in one transaction before contacting the bank. Only the winning insert calls invoice/create.
   const inserted = await env.DB.batch([
     env.DB.prepare(`INSERT INTO orders(id,idempotency_key,request_hash,access_token_hash,product_id,product_name,
       customer_name,customer_email,customer_phone,customer_telegram,delivery_json,expected_amount,currency,created_at,updated_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(idempotency_key) DO NOTHING`).bind(id,idempotencyKey,requestHash,hash(token),product.id,product.name,
-        customer.name,customer.email,customer.phone,customer.telegram,customer.delivery ? JSON.stringify(customer.delivery) : null,product.amount,product.currency,now,now),
+        ...stored,product.amount,product.currency,now,now),
     env.DB.prepare(`INSERT INTO payments(id,order_id,reference,amount,currency,created_at,updated_at,valid_until,next_check_at)
       SELECT ?,id,id,expected_amount,currency,?,?,?,? FROM orders WHERE id=?`).bind(randomUUID(),now,now,new Date(Date.now()+3600000).toISOString(),now,id),
     env.DB.prepare(`INSERT OR IGNORE INTO fulfillment_jobs(id,order_id,kind,dedupe_key,next_attempt_at,created_at,updated_at)

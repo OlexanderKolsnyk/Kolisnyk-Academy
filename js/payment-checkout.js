@@ -61,7 +61,7 @@
     }
     key=key||crypto.randomUUID();busy=true;submit.disabled=true;submit.textContent='Створюємо рахунок…';
     try{
-      const response=await fetch(base+'/api/payments/create',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({product_id:selected.id,customer}),signal:AbortSignal.timeout(25000)});
+      const response=await fetch(base+'/api/payments/create',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({product_id:selected.id,customer,proof:await window.academyProof(base)}),signal:AbortSignal.timeout(25000)});
       const result=await response.json();
       if(!response.ok||!result.orderId||!result.accessToken)throw new Error();
       order=result;

@@ -1,6 +1,7 @@
 (() => {
   "use strict";
-  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4sVRam4j1jR6TAq7AgqKHczS7NFXvvdI6iFjin1Pu0gS0E5HSGZ_4VHiGMeetojlIUA/exec";
+  const FORMS_BASE = "https://kolisnyk-payments.4vyhoda4.workers.dev";
+  const ANALYTICS_URL = FORMS_BASE + "/api/forms/analytics";
   const params = new URLSearchParams(location.search);
   const stored = JSON.parse(sessionStorage.getItem("ka_attribution") || "{}");
   const attribution = {
@@ -40,9 +41,9 @@
   function post(payload) {
     const body = JSON.stringify(payload);
     if (navigator.sendBeacon) {
-      try { if (navigator.sendBeacon(GOOGLE_SCRIPT_URL, new Blob([body], { type: "text/plain" }))) return; } catch (_) {}
+      try { if (navigator.sendBeacon(ANALYTICS_URL, new Blob([body], { type: "text/plain" }))) return; } catch (_) {}
     }
-    fetch(GOOGLE_SCRIPT_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body }).catch(() => {});
+    fetch(ANALYTICS_URL, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body }).catch(() => {});
   }
   function track(event, details = {}) {
     const now = new Date();
@@ -59,7 +60,7 @@
     post({ type: "analytics", event, details: { ...common, ...details }, ...common, ...attribution });
   }
 
-  window.KAAnalytics = { GOOGLE_SCRIPT_URL, attribution, visitorId, sessionId, track, post };
+  window.KAAnalytics = { FORMS_BASE, attribution, visitorId, sessionId, track, post };
   window.addEventListener("load", () => track("page_view", { title: document.title }));
 
   document.addEventListener("click", event => {

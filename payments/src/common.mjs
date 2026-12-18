@@ -15,7 +15,9 @@ export const nowISO = () => new Date().toISOString();
 export function json(value, status = 200, headers = {}) {
   return new Response(JSON.stringify(value), { status, headers: {
     'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff', ...headers
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy':'no-referrer',
+    'Strict-Transport-Security':'max-age=31536000', 'X-Frame-Options':'DENY',
+    'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'", ...headers
   }});
 }
 export async function readBytes(request, max = 16384) {
@@ -36,7 +38,12 @@ export function parseJSON(bytes) {
 }
 export function validateCustomer(input, product) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'invalid_customer');
-  const text = (key, max) => typeof input[key] === 'string' ? input[key].trim().slice(0, max) : '';
+  if (Object.keys(input).some(key => !['name','email','phone','telegram','delivery'].includes(key))) throw new HttpError(400,'invalid_field');
+  const text = (key, max, source=input) => {
+    const value = source[key] ?? '';
+    if (typeof value !== 'string' || value.length > max || /[\x00-\x1f]/.test(value)) throw new HttpError(400,'invalid_field');
+    return value.trim();
+  };
   const name = text('name', 120), email = text('email', 160), phone = text('phone', 30);
   let telegram = text('telegram', 80).replace(/^https?:\/\/(?:www\.)?t\.me\//i, '').replace(/^@/, '').replace(/\/$/, '');
   if (name.length < 2) throw new HttpError(400, 'invalid_name');
@@ -48,8 +55,9 @@ export function validateCustomer(input, product) {
   let delivery = null;
   if (product.kind === 'physical') {
     if (!phone || !input.delivery || typeof input.delivery !== 'object') throw new HttpError(400, 'delivery_required');
-    const city = String(input.delivery.city || '').trim().slice(0, 100);
-    const branch = String(input.delivery.branch || '').trim().slice(0, 160);
+    if (Object.keys(input.delivery).some(key => !['city','branch'].includes(key))) throw new HttpError(400,'invalid_delivery');
+    const city = text('city',100,input.delivery);
+    const branch = text('branch',160,input.delivery);
     if (city.length < 2 || branch.length < 1) throw new HttpError(400, 'delivery_required');
     delivery = { city, branch, carrier: 'Нова пошта', recipient: name, phone };
   }

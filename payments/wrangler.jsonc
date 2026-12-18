@@ -102,6 +102,8 @@
         "BLOOM_INFO_URL": "https://olexanderkolsnyk.github.io/Kolisnyk-Academy/",
         "BOT_USERNAME": "Kolisnyk_academy_bot",
         "ACCESS_ENFORCEMENT_ENABLED": "false",
+        "BROWSER_CHECK": "true",
+        "FIELD_ENCRYPTION": "true",
         "MANUAL_SHEETS_ENABLED": "true"
       },
       "d1_databases": [
