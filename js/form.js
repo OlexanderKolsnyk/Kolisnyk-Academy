@@ -84,6 +84,11 @@
         clearInterval(timerId);
         stream?.getTracks().forEach(track => track.stop());
         const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size > 12582912) {
+          resetVoice();
+          $("#form-error").textContent = "Запис завеликий. Запишіть коротше повідомлення до 12 МіБ.";
+          return;
+        }
         recordedMimeType = blob.type;
         recordedBase64 = await blobToBase64(blob);
         voicePreview.src = URL.createObjectURL(blob); voicePreview.hidden = false; voiceDelete.hidden = false; voiceConfirmWrap.hidden = false;
@@ -162,7 +167,8 @@
       const timeoutId = setTimeout(() => controller.abort(), 60000);
       let response;
       try {
-        response = await fetch(window.KAAnalytics.GOOGLE_SCRIPT_URL, {
+        payload.proof = await window.academyProof(window.KAAnalytics.FORMS_BASE);
+        response = await fetch(window.KAAnalytics.FORMS_BASE + "/api/forms/lead", {
           method: "POST",
           mode: "cors",
           redirect: "follow",
